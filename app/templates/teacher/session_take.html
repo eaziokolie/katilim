@@ -1,119 +1,140 @@
 {% extends "base.html" %}
 
-{% block title %}Attendance Register: {{ session.course.code }} ({{ session.session_date }}) — AttendEase{% endblock %}
+{% block title %}Class Register: {{ session.course.code }} — WSB Merito University{% endblock %}
 
 {% block content %}
-<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2 border-bottom pb-2">
   <div>
-    <span class="badge bg-primary text-uppercase">{{ session.course.code }}</span>
-    <h2 class="fw-bold mb-1 d-inline-block ms-2">{{ session.title }}</h2>
-    <div class="text-muted small">
-      <i class="bi bi-calendar3 me-1"></i> Date: <strong>{{ session.session_date.strftime('%Y-%m-%d') }}</strong> &bull; 
-      <i class="bi bi-clock me-1"></i> Time: <strong>{{ session.start_time.strftime('%H:%M') }} - {{ session.end_time.strftime('%H:%M') }}</strong> &bull;
-      <i class="bi bi-geo-alt me-1"></i> Room: <strong>{{ session.room }}</strong>
+    <span class="badge bg-secondary font-monospace">{{ session.course.code }}</span>
+    <h3 class="fw-bold mb-1 d-inline-block ms-2">{{ session.title }}</h3>
+    <div class="text-secondary small">
+      Course: <strong>{{ session.course.name }}</strong> &bull; Room: <strong>{{ session.room }}</strong> &bull; Date: <strong>{{ session.session_date.strftime('%Y-%m-%d') }}</strong>
     </div>
   </div>
-  <a href="{{ url_for('teacher.course_detail', course_id=session.course_id) }}" class="btn btn-outline-secondary btn-sm">
-    &larr; Back to Course
-  </a>
-</div>
-
-<!-- Session Status Counter Pills & Quick-Mark Actions -->
-<div class="card p-3 mb-4 bg-white shadow-sm">
-  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-    <div class="d-flex flex-wrap gap-2 align-items-center">
-      <span class="fw-semibold text-secondary small">Current Session Register:</span>
-      <span class="badge badge-present px-3 py-2"><i class="bi bi-check-circle me-1"></i> Present: {{ session.present_count }}</span>
-      <span class="badge badge-late px-3 py-2"><i class="bi bi-clock me-1"></i> Late: {{ session.late_count }}</span>
-      <span class="badge badge-absent px-3 py-2"><i class="bi bi-x-circle me-1"></i> Absent: {{ session.absent_count }}</span>
-      <span class="badge badge-excused px-3 py-2"><i class="bi bi-shield-check me-1"></i> Excused: {{ session.excused_count }}</span>
-    </div>
-
-    <!-- Quick Batch Action Buttons -->
-    <div class="d-flex gap-2">
-      <button type="button" id="btn-mark-all-present" class="btn btn-outline-success btn-sm">
-        <i class="bi bi-check-all me-1"></i> Mark All Present
-      </button>
-      <button type="button" id="btn-mark-all-absent" class="btn btn-outline-danger btn-sm">
-        <i class="bi bi-x me-1"></i> Mark All Absent
-      </button>
-    </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('teacher.dashboard') }}" class="btn btn-outline-secondary btn-sm">
+      &larr; Teacher Dashboard
+    </a>
   </div>
 </div>
 
-<!-- Attendance Register Form -->
+<!-- Active Session Status Banner -->
+<div class="card mb-4 border {{ 'border-success' if session.is_active else 'border-secondary' }} shadow-sm">
+  <div class="card-body p-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+    <div class="d-flex align-items-center gap-3">
+      {% if session.is_active %}
+        <div class="text-success fs-2"><i class="bi bi-broadcast"></i></div>
+        <div>
+          <div class="fw-bold text-success">SESSION IS CURRENTLY OPEN FOR STUDENT CHECK-IN</div>
+          <div class="text-secondary small">Students can sign in on their devices and mark present right now.</div>
+        </div>
+      {% else %}
+        <div class="text-secondary fs-2"><i class="bi bi-lock-fill"></i></div>
+        <div>
+          <div class="fw-bold text-secondary">SESSION IS CLOSED</div>
+          <div class="text-secondary small">Student self-check-ins are closed. Attendance records are locked.</div>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- PIN Code Banner if PIN is enabled -->
+    {% if session.checkin_code and session.is_active %}
+      <div class="text-center px-4 py-2 bg-dark text-white rounded">
+        <span class="small text-white-50 d-block">STUDENT CHECK-IN PIN</span>
+        <span class="fs-3 fw-bold font-monospace letter-spacing-1">{{ session.checkin_code }}</span>
+      </div>
+    {% endif %}
+
+    <!-- Toggle Open / Close Button -->
+    <div>
+      <form method="POST" action="{{ url_for('teacher.session_toggle_active', session_id=session.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if session.is_active %}
+          <button type="submit" class="btn btn-outline-danger btn-sm px-3" data-confirm="Close attendance session now?">
+            <i class="bi bi-stop-circle me-1"></i> Close Session Now
+          </button>
+        {% else %}
+          <button type="submit" class="btn btn-outline-success btn-sm px-3">
+            <i class="bi bi-play-circle me-1"></i> Re-Open Session
+          </button>
+        {% endif %}
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Attendance Roster Table -->
 <form method="POST">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-  <div class="card shadow-sm mb-4">
+  <div class="card border mb-4">
+    <div class="card-header py-2 d-flex justify-content-between align-items-center">
+      <span class="fw-bold text-dark">
+        <i class="bi bi-people me-2"></i>Class Attendance Register ({{ records|length }} Enrolled Students)
+      </span>
+      <div class="d-flex gap-2">
+        <span class="badge badge-present px-2 py-1">{{ session.present_count }} Present</span>
+        <span class="badge badge-absent px-2 py-1">{{ session.absent_count }} Absent</span>
+      </div>
+    </div>
+
     <div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
           <tr>
-            <th style="width: 50px;">#</th>
-            <th>Student Name</th>
-            <th>Index No. & Group</th>
-            <th style="min-width: 320px;">Attendance Status</th>
-            <th>Remarks / Justification</th>
-            <th class="text-end">History</th>
+            <th style="width: 40px;">#</th>
+            <th>Index No.</th>
+            <th>Student Full Name</th>
+            <th>Group</th>
+            <th style="width: 180px;">Status</th>
+            <th>Sign-in Timestamp</th>
+            <th>Remarks / Notes</th>
           </tr>
         </thead>
         <tbody>
           {% for r in records %}
             <tr>
               <td><span class="text-muted small">{{ loop.index }}</span></td>
+              <td><code>{{ r.student_profile.student_index_number }}</code></td>
+              <td class="fw-bold">{{ r.student_profile.user.full_name }}</td>
+              <td><span class="badge bg-light text-secondary border">{{ r.student_profile.group_name }}</span></td>
               <td>
-                <div class="fw-bold">{{ r.student_profile.user.full_name }}</div>
-                <small class="text-muted">{{ r.student_profile.user.email }}</small>
+                <select name="status_{{ r.id }}" class="form-select form-select-sm {{ 'border-success text-success fw-bold' if r.status == 'present' else 'text-danger' }}">
+                  <option value="present" {{ 'selected' if r.status == 'present' else '' }}>Present</option>
+                  <option value="absent" {{ 'selected' if r.status == 'absent' else '' }}>Absent</option>
+                  <option value="late" {{ 'selected' if r.status == 'late' else '' }}>Late</option>
+                  <option value="excused" {{ 'selected' if r.status == 'excused' else '' }}>Excused</option>
+                </select>
               </td>
               <td>
-                <code>{{ r.student_profile.student_index_number }}</code>
-                <span class="badge bg-light text-secondary border ms-1">{{ r.student_profile.group_name }}</span>
-              </td>
-              <td>
-                <div class="btn-group btn-group-sm w-100" role="group">
-                  <!-- Present -->
-                  <input type="radio" class="btn-check" name="status_{{ r.id }}" id="status_{{ r.id }}_present" 
-                         value="present" {{ 'checked' if r.status == 'present' else '' }}>
-                  <label class="btn btn-outline-success" for="status_{{ r.id }}_present">Present</label>
-
-                  <!-- Late -->
-                  <input type="radio" class="btn-check" name="status_{{ r.id }}" id="status_{{ r.id }}_late" 
-                         value="late" {{ 'checked' if r.status == 'late' else '' }}>
-                  <label class="btn btn-outline-warning" for="status_{{ r.id }}_late">Late</label>
-
-                  <!-- Absent -->
-                  <input type="radio" class="btn-check" name="status_{{ r.id }}" id="status_{{ r.id }}_absent" 
-                         value="absent" {{ 'checked' if r.status == 'absent' else '' }}>
-                  <label class="btn btn-outline-danger" for="status_{{ r.id }}_absent">Absent</label>
-
-                  <!-- Excused -->
-                  <input type="radio" class="btn-check" name="status_{{ r.id }}" id="status_{{ r.id }}_excused" 
-                         value="excused" {{ 'checked' if r.status == 'excused' else '' }}>
-                  <label class="btn btn-outline-info" for="status_{{ r.id }}_excused">Excused</label>
-                </div>
+                {% if r.checkin_timestamp %}
+                  <span class="badge bg-light text-success border">
+                    <i class="bi bi-clock me-1"></i>{{ r.checkin_timestamp.strftime('%H:%M:%S') }}
+                  </span>
+                {% elif r.marked_at and r.status == 'present' %}
+                  <span class="badge bg-light text-success border">
+                    <i class="bi bi-clock me-1"></i>{{ r.marked_at.strftime('%H:%M:%S') }}
+                  </span>
+                {% else %}
+                  <span class="text-muted small">Not signed in</span>
+                {% endif %}
               </td>
               <td>
                 <input type="text" name="remarks_{{ r.id }}" class="form-control form-control-sm" 
                        value="{{ r.remarks or '' }}" placeholder="Optional remarks...">
               </td>
-              <td class="text-end">
-                <a href="{{ url_for('teacher.record_edit', record_id=r.id) }}" class="btn btn-sm btn-outline-secondary" title="Detailed Audit Edit">
-                  <i class="bi bi-pencil"></i>
-                </a>
-              </td>
             </tr>
           {% else %}
-            <tr><td colspan="6" class="text-center py-4 text-muted">No students enrolled in this session.</td></tr>
+            <tr><td colspan="7" class="text-center py-4 text-muted">No students enrolled in this course.</td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
 
-    <div class="card-footer bg-white p-3 d-flex justify-content-between align-items-center">
-      <span class="text-muted small">Total: <strong>{{ records|length }}</strong> students in register</span>
-      <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold">
-        <i class="bi bi-save2 me-1"></i> Save Attendance Changes
+    <div class="card-footer bg-light py-2 d-flex justify-content-between align-items-center">
+      <span class="text-secondary small">You can manually adjust any student's status or let students self-check-in.</span>
+      <button type="submit" class="btn btn-primary btn-sm px-4">
+        <i class="bi bi-save me-1"></i> Save Attendance Changes
       </button>
     </div>
   </div>

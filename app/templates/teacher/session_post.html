@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Post Attendance Session — {{ course.code }} — WSB Merito University{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-3">
+  <div class="col-md-8 col-lg-6">
+    <div class="card border shadow-sm">
+      <div class="card-header py-3">
+        <span class="badge bg-secondary mb-1">{{ course.code }}</span>
+        <h4 class="fw-bold mb-0">Post Class Attendance Session</h4>
+        <div class="text-secondary small">{{ course.name }} &bull; {{ course.enrollments.count() }} Enrolled Students</div>
+      </div>
+      <div class="card-body p-4">
+        <form method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Class Topic / Lecture Title</label>
+            <input type="text" name="title" class="form-control" placeholder="e.g. Lecture 04: Software Architecture & Relational Databases" required>
+            <div class="form-text">Students will see this topic on their attendance dashboard.</div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Classroom / Location</label>
+              <input type="text" name="room" class="form-control" value="Lab 204">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Session Date</label>
+              <input type="text" class="form-control" value="{{ today.strftime('%Y-%m-%d') }}" readonly disabled>
+            </div>
+          </div>
+
+          <div class="mb-4 p-3 bg-light rounded border">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="require_pin" value="1" id="requirePin" checked>
+              <label class="form-check-label fw-semibold" for="requirePin">
+                Require 4-digit Check-In PIN
+              </label>
+            </div>
+            <div class="small text-muted mt-1">
+              Generates a random 4-digit code (e.g. <code>4821</code>) to write on the whiteboard or display on the screen so only students physically present in the room can mark attendance.
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center">
+            <a href="{{ url_for('teacher.dashboard') }}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold">
+              <i class="bi bi-broadcast me-1"></i> Post Session & Open Check-In
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -34,6 +34,8 @@ class AttendanceSession(db.Model):
     title = db.Column(db.String(150), nullable=False)  # e.g. "Lecture 04: Relational Databases"
     room = db.Column(db.String(50), nullable=True, default='Lab 204')
     status = db.Column(db.String(20), default=SessionStatus.COMPLETED.value, nullable=False)
+    is_active = db.Column(db.Boolean, default=True, nullable=False)
+    checkin_code = db.Column(db.String(10), nullable=True)  # e.g. "4821" or None
     late_threshold_minutes = db.Column(db.Integer, default=15, nullable=False)
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
 
@@ -74,6 +76,7 @@ class AttendanceRecord(db.Model):
     session_id = db.Column(db.Integer, db.ForeignKey('attendance_sessions.id'), nullable=False)
     student_id = db.Column(db.Integer, db.ForeignKey('student_profiles.id'), nullable=False)
     status = db.Column(db.String(20), default=AttendanceStatus.ABSENT.value, nullable=False, index=True)
+    checkin_timestamp = db.Column(db.DateTime, nullable=True)
     arrival_time = db.Column(db.Time, nullable=True)
     remarks = db.Column(db.String(255), nullable=True)
     marked_by_user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)

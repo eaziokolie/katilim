@@ -1,4 +1,5 @@
-from datetime import datetime, timezone, time
+import random
+from datetime import datetime, timezone, date, time
 from flask import Blueprint, render_template, redirect, url_for, flash, request, abort
 from flask_login import login_required, current_user
 from app.ext import db
@@ -20,7 +21,7 @@ def require_teacher():
 
 
 def verify_teacher_course_access(course: Course):
-    """Enforce authorization: Teachers cannot access courses not assigned to them (unless Admin)."""
+    """Teachers cannot access courses not assigned to them (unless Admin)."""
     if not current_user.is_admin and course.teacher_id != current_user.id:
         abort(403)
 
@@ -30,19 +31,113 @@ def dashboard():
     courses = Course.query.filter_by(teacher_id=current_user.id, is_active=True).all() if not current_user.is_admin else Course.query.filter_by(is_active=True).all()
     course_ids = [c.id for c in courses]
 
+    # Active / currently open sessions posted by this teacher
+    active_sessions = AttendanceSession.query.filter(
+        AttendanceSession.course_id.in_(course_ids),
+        AttendanceSession.is_active == True
+    ).order_by(AttendanceSession.created_at.desc()).all() if course_ids else []
+
     recent_sessions = AttendanceSession.query.filter(
         AttendanceSession.course_id.in_(course_ids)
-    ).order_by(AttendanceSession.session_date.desc()).limit(6).all() if course_ids else []
-
-    pending_corrections = db.session.query(CorrectionRequest).join(AttendanceRecord).join(AttendanceSession).filter(
-        AttendanceSession.course_id.in_(course_ids),
-        CorrectionRequest.status == CorrectionStatus.PENDING.value
-    ).count() if course_ids else 0
+    ).order_by(AttendanceSession.session_date.desc(), AttendanceSession.created_at.desc()).limit(10).all() if course_ids else []
 
     return render_template('teacher/dashboard.html',
                            courses=courses,
-                           recent_sessions=recent_sessions,
-                           pending_corrections=pending_corrections)
+                           active_sessions=active_sessions,
+                           recent_sessions=recent_sessions)
+
+
+@teacher_bp.route('/courses/<int:course_id>/sessions/new', methods=['GET', 'POST'])
+def session_create(course_id):
+    course = db.get_or_404(Course, course_id)
+    verify_teacher_course_access(course)
+
+    if request.method == 'POST':
+        title = request.form.get('title', '').strip() or f"Class Session - {date.today().strftime('%Y-%m-%d')}"
+        room = request.form.get('room', '').strip() or 'Room 204'
+        require_pin = request.form.get('require_pin') == '1'
+        pin_code = str(random.randint(1000, 9999)) if require_pin else None
+
+        now = datetime.now()
+        session = AttendanceSession(
+            course_id=course.id,
+            teacher_id=current_user.id,
+            title=title,
+            session_date=date.today(),
+            start_time=now.time(),
+            end_time=time(23, 59),
+            room=room,
+            is_active=True,
+            checkin_code=pin_code,
+            status=SessionStatus.COMPLETED.value
+        )
+        db.session.add(session)
+        db.session.commit()
+
+        # Load enrolled students into session register as absent initially
+        count = populate_session_records(session, default_status=AttendanceStatus.ABSENT.value)
+
+        log_action('POST_ATTENDANCE_SESSION', target_type='AttendanceSession', target_id=session.id,
+                   details=f"Teacher {current_user.username} posted attendance session '{session.title}' for {course.code}.")
+
+        flash(f"Attendance session posted! {count} students loaded. Students can now sign in and mark present.", 'success')
+        return redirect(url_for('teacher.session_take', session_id=session.id))
+
+    return render_template('teacher/session_post.html', course=course, today=date.today())
+
+
+@teacher_bp.route('/sessions/<int:session_id>/toggle-active', methods=['POST'])
+def session_toggle_active(session_id):
+    session = db.get_or_404(AttendanceSession, session_id)
+    verify_teacher_course_access(session.course)
+
+    session.is_active = not session.is_active
+    db.session.commit()
+    msg = "Session is now OPEN for student check-ins." if session.is_active else "Session is now CLOSED. No further student self-check-ins accepted."
+    flash(msg, 'info')
+    return redirect(url_for('teacher.session_take', session_id=session.id))
+
+
+@teacher_bp.route('/sessions/<int:session_id>/take', methods=['GET', 'POST'])
+def session_take(session_id):
+    session = db.get_or_404(AttendanceSession, session_id)
+    verify_teacher_course_access(session.course)
+
+    # Ensure all enrolled students are in the session
+    populate_session_records(session, default_status=AttendanceStatus.ABSENT.value)
+
+    if request.method == 'POST':
+        # Batch update attendance records if teacher manually edits
+        records = session.records.all()
+        for record in records:
+            status_key = f"status_{record.id}"
+            remarks_key = f"remarks_{record.id}"
+
+            if status_key in request.form:
+                new_status = request.form[status_key]
+                if new_status in [s.value for s in AttendanceStatus]:
+                    if record.status != new_status and new_status == AttendanceStatus.PRESENT.value and not record.checkin_timestamp:
+                        record.checkin_timestamp = datetime.now()
+                    record.status = new_status
+
+            if remarks_key in request.form:
+                record.remarks = request.form[remarks_key].strip()
+
+            record.marked_by_user_id = current_user.id
+            record.updated_at = datetime.now(timezone.utc)
+
+        db.session.commit()
+        log_action('UPDATE_SESSION_REGISTER', target_type='AttendanceSession', target_id=session.id,
+                   details=f"Teacher updated attendance records for session '{session.title}'.")
+        flash("Attendance register saved successfully.", 'success')
+        return redirect(url_for('teacher.session_take', session_id=session.id))
+
+    records = session.records.join(StudentProfile).join(StudentProfile.user).order_by(StudentProfile.user.property.mapper.class_.last_name.asc()).all()
+
+    return render_template('teacher/session_take.html',
+                           session=session,
+                           records=records,
+                           statuses=AttendanceStatus)
 
 
 @teacher_bp.route('/courses/<int:course_id>')
@@ -57,79 +152,6 @@ def course_detail(course_id):
                            course=course,
                            overview=overview,
                            sessions=sessions)
-
-
-@teacher_bp.route('/courses/<int:course_id>/sessions/new', methods=['GET', 'POST'])
-def session_create(course_id):
-    course = db.get_or_404(Course, course_id)
-    verify_teacher_course_access(course)
-
-    form = AttendanceSessionForm()
-    if form.validate_on_submit():
-        session = AttendanceSession(
-            course_id=course.id,
-            teacher_id=current_user.id,
-            title=form.title.data.strip(),
-            session_date=form.session_date.data,
-            start_time=form.start_time.data,
-            end_time=form.end_time.data,
-            room=form.room.data.strip() if form.room.data else 'Lab 204',
-            late_threshold_minutes=form.late_threshold_minutes.data,
-            status=SessionStatus.COMPLETED.value
-        )
-        db.session.add(session)
-        db.session.commit()
-
-        # Automatically populate enrolled students with default Absent status
-        count = populate_session_records(session, default_status=AttendanceStatus.ABSENT.value)
-
-        log_action('CREATE_ATTENDANCE_SESSION', target_type='AttendanceSession', target_id=session.id,
-                   details=f"Created session '{session.title}' for course {course.code} with {count} student records.")
-
-        flash(f"Session created successfully with {count} enrolled students loaded.", 'success')
-        return redirect(url_for('teacher.session_take', session_id=session.id))
-
-    return render_template('teacher/session_form.html', form=form, course=course)
-
-
-@teacher_bp.route('/sessions/<int:session_id>/take', methods=['GET', 'POST'])
-def session_take(session_id):
-    session = db.get_or_404(AttendanceSession, session_id)
-    verify_teacher_course_access(session.course)
-
-    # Ensure all enrolled students are in the session (if students were enrolled after session creation)
-    populate_session_records(session, default_status=AttendanceStatus.ABSENT.value)
-
-    if request.method == 'POST':
-        # Batch save attendance records
-        records = session.records.all()
-        for record in records:
-            status_key = f"status_{record.id}"
-            remarks_key = f"remarks_{record.id}"
-
-            if status_key in request.form:
-                new_status = request.form[status_key]
-                if new_status in [s.value for s in AttendanceStatus]:
-                    record.status = new_status
-
-            if remarks_key in request.form:
-                record.remarks = request.form[remarks_key].strip()
-
-            record.marked_by_user_id = current_user.id
-            record.updated_at = datetime.now(timezone.utc)
-
-        db.session.commit()
-        log_action('MARK_ATTENDANCE_BATCH', target_type='AttendanceSession', target_id=session.id,
-                   details=f"Updated attendance for {len(records)} students in session '{session.title}'.")
-        flash("Attendance records saved successfully.", 'success')
-        return redirect(url_for('teacher.session_take', session_id=session.id))
-
-    records = session.records.join(StudentProfile).join(StudentProfile.user).order_by(StudentProfile.user.property.mapper.class_.last_name.asc()).all()
-
-    return render_template('teacher/session_take.html',
-                           session=session,
-                           records=records,
-                           statuses=AttendanceStatus)
 
 
 @teacher_bp.route('/records/<int:record_id>/edit', methods=['GET', 'POST'])
@@ -147,8 +169,8 @@ def record_edit(record_id):
 
         db.session.commit()
         log_action('EDIT_ATTENDANCE_RECORD', target_type='AttendanceRecord', target_id=record.id,
-                   details=f"Status changed from {old_status} to {record.status} for student {record.student_profile.user.full_name}. Reason: {record.remarks}")
-        flash("Attendance record updated with audit justification.", 'success')
+                   details=f"Status changed from {old_status} to {record.status} for student {record.student_profile.user.full_name}.")
+        flash("Record updated successfully.", 'success')
         return redirect(url_for('teacher.session_take', session_id=record.session_id))
 
     return render_template('teacher/record_edit.html', form=form, record=record)
@@ -180,15 +202,14 @@ def correction_review(req_id):
         req.reviewed_at = datetime.now(timezone.utc)
 
         if decision == CorrectionStatus.APPROVED.value:
-            # Apply requested change to the attendance record
             req.record.status = req.requested_status
-            req.record.remarks = f"Corrected via approved request #{req.id}: {req.reason}"
+            req.record.remarks = f"Approved correction: {req.reason}"
             req.record.marked_by_user_id = current_user.id
             req.record.updated_at = datetime.now(timezone.utc)
 
         db.session.commit()
         log_action('REVIEW_CORRECTION', target_type='CorrectionRequest', target_id=req.id,
-                   details=f"Decision: {decision} for correction request #{req.id} by teacher {current_user.username}.")
+                   details=f"Decision: {decision} on request #{req.id}.")
         flash(f"Correction request marked as {decision}.", 'success')
         return redirect(url_for('teacher.corrections_list'))
 

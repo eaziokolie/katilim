@@ -163,4 +163,41 @@ def test_correction_request_workflow(client, auth, app):
     with app.app_context():
         updated_rec = db.session.get(AttendanceRecord, record_id)
         assert updated_rec.status == AttendanceStatus.PRESENT.value
-        assert "Corrected via approved request" in updated_rec.remarks
+        assert "Approved correction" in updated_rec.remarks
+
+
+
+def test_student_self_checkin_with_timestamp(client, auth, app):
+    """Test student signing in, clicking 'Mark Myself Present', and recording an immediate timestamp."""
+    with app.app_context():
+        course = Course.query.filter_by(code='CS101').first()
+        sp = StudentProfile.query.filter_by(student_index_number='11111').first()
+        sp_id = sp.id
+        sess = AttendanceSession(
+            course_id=course.id,
+            teacher_id=course.teacher_id,
+            session_date=date.today(),
+            start_time=time(9, 0),
+            end_time=time(11, 0),
+            title='Live Class Testing',
+            is_active=True,
+            status=SessionStatus.COMPLETED.value
+        )
+        db.session.add(sess)
+        db.session.commit()
+        session_id = sess.id
+
+    # Student logs in
+    auth.login('test_stu1', 'StudentPass123!')
+
+    # Student marks themselves present
+    res = client.post(f'/student/sessions/{session_id}/checkin', follow_redirects=True)
+    assert res.status_code == 200
+    assert b"You have been marked PRESENT" in res.data
+
+    with app.app_context():
+        rec = AttendanceRecord.query.filter_by(session_id=session_id, student_id=sp_id).first()
+        assert rec is not None
+        assert rec.status == AttendanceStatus.PRESENT.value
+        assert rec.checkin_timestamp is not None
+        assert rec.arrival_time is not None

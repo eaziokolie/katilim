@@ -14,7 +14,7 @@ def test_password_hashing(app):
 def test_login_successful(client, auth):
     res = auth.login('test_admin', 'AdminPass123!')
     assert res.status_code == 200
-    assert b"Administrative Dashboard" in res.data
+    assert b"Administrative" in res.data
 
 
 def test_login_invalid_password(client, auth):

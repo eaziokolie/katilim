@@ -1,32 +1,30 @@
 {% extends "base.html" %}
 
-{% block title %}Sign In — AttendEase{% endblock %}
+{% block title %}Sign In — Electronic Attendance Portal{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center py-4">
   <div class="col-md-6 col-lg-5">
-    <div class="card p-4 p-md-5 shadow-sm">
-      <div class="text-center mb-4">
-        <div class="stat-icon-box bg-primary text-white mx-auto mb-3">
-          <i class="bi bi-person-fill-lock fs-4"></i>
-        </div>
-        <h3 class="fw-bold">Sign In to AttendEase</h3>
-        <p class="text-muted small">Enter your academic credentials to access your portal</p>
+    <div class="card p-4 p-md-5 border shadow-sm">
+      <div class="text-center mb-4 border-bottom pb-3">
+        <i class="bi bi-mortarboard-fill text-primary fs-2 mb-1"></i>
+        <h4 class="fw-bold mb-1">Portal Sign In</h4>
+        <p class="text-muted small mb-0">WSB Merito University &bull; Electronic Attendance</p>
       </div>
 
       <form method="POST" action="{{ url_for('auth.login', next=request.args.get('next')) }}">
         {{ form.hidden_tag() }}
 
         <div class="mb-3">
-          {{ form.login.label(class="form-label fw-semibold") }}
-          {{ form.login(class="form-control" + (" is-invalid" if form.login.errors else ""), placeholder="Username or Email", id="loginField") }}
+          <label class="form-label fw-semibold small">Username or Email</label>
+          {{ form.login(class="form-control" + (" is-invalid" if form.login.errors else ""), placeholder="e.g. student1, prof.nowak, or admin", id="loginField") }}
           {% for error in form.login.errors %}
             <div class="invalid-feedback">{{ error }}</div>
           {% endfor %}
         </div>
 
         <div class="mb-3">
-          {{ form.password.label(class="form-label fw-semibold") }}
+          <label class="form-label fw-semibold small">Password</label>
           {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""), placeholder="Password", id="passwordField") }}
           {% for error in form.password.errors %}
             <div class="invalid-feedback">{{ error }}</div>
@@ -35,35 +33,28 @@
 
         <div class="mb-3 form-check">
           {{ form.remember_me(class="form-check-input") }}
-          {{ form.remember_me.label(class="form-check-label text-muted small") }}
+          <label class="form-check-label text-muted small">Remember login session</label>
         </div>
 
-        <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
-          <i class="bi bi-box-arrow-in-right me-1"></i> Sign In
+        <button type="submit" class="btn btn-primary w-100 py-2">
+          Sign In
         </button>
       </form>
 
-      <hr class="my-4">
-
-      <!-- Fast Demo Credentials Buttons -->
-      <div class="mb-3">
-        <label class="form-label text-muted small fw-bold d-block text-center">Fast Demo Auto-Fill (For Defense & Testing)</label>
+      <!-- Fast Login Buttons for Evaluation -->
+      <div class="mt-4 pt-3 border-top">
+        <label class="form-label text-muted small fw-bold d-block text-center mb-2">Fast Test Login (One-Click Fill):</label>
         <div class="d-grid gap-2">
-          <button type="button" class="btn btn-sm btn-outline-danger text-start px-3" onclick="fillCreds('admin', 'Admin123!')">
-            <span class="badge bg-danger me-2">Admin</span> admin (Jan Kowalski)
+          <button type="button" class="btn btn-sm btn-outline-secondary text-start px-3" onclick="fillCreds('student1', 'Student123!')">
+            <strong>Student:</strong> <code>student1</code> / <code>Student123!</code>
           </button>
-          <button type="button" class="btn btn-sm btn-outline-success text-start px-3" onclick="fillCreds('prof.nowak', 'Teacher123!')">
-            <span class="badge bg-success me-2">Teacher</span> prof.nowak (Piotr Nowak)
+          <button type="button" class="btn btn-sm btn-outline-secondary text-start px-3" onclick="fillCreds('prof.nowak', 'Teacher123!')">
+            <strong>Teacher:</strong> <code>prof.nowak</code> / <code>Teacher123!</code>
           </button>
-          <button type="button" class="btn btn-sm btn-outline-info text-start px-3" onclick="fillCreds('student1', 'Student123!')">
-            <span class="badge bg-info text-dark me-2">Student</span> student1 (Michał Wiśniewski)
+          <button type="button" class="btn btn-sm btn-outline-secondary text-start px-3" onclick="fillCreds('admin', 'Admin123!')">
+            <strong>Administrator:</strong> <code>admin</code> / <code>Admin123!</code>
           </button>
         </div>
-      </div>
-
-      <div class="text-center mt-3">
-        <span class="text-muted small">New student?</span>
-        <a href="{{ url_for('auth.register') }}" class="small fw-semibold text-decoration-none">Create a Student Account</a>
       </div>
     </div>
   </div>

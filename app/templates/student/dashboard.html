@@ -1,119 +1,138 @@
 {% extends "base.html" %}
 
-{% block title %}Student Portal — AttendEase{% endblock %}
+{% block title %}Student Attendance Portal — WSB Merito University{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2">
   <div>
-    <h2 class="fw-bold mb-1">Student Attendance Portal</h2>
-    <p class="text-muted small mb-0">
-      Welcome, <strong>{{ current_user.full_name }}</strong> (Index: <code>{{ profile.student_index_number }}</code> &bull; Group: <strong>{{ profile.group_name }}</strong>)
-    </p>
+    <h3 class="fw-bold mb-1">Student Attendance Portal</h3>
+    <div class="text-secondary small">
+      Student: <strong>{{ current_user.full_name }}</strong> &bull; Index: <code>{{ profile.student_index_number }}</code> &bull; Group: <strong>{{ profile.group_name }}</strong>
+    </div>
   </div>
-  {% if pending_corrections > 0 %}
-    <a href="{{ url_for('student.corrections_list') }}" class="btn btn-outline-info btn-sm">
-      <i class="bi bi-clock-history me-1"></i> {{ pending_corrections }} Active Correction Dispute(s)
-    </a>
-  {% endif %}
+  <div class="text-end">
+    <span class="text-secondary small d-block">Overall Attendance Rate</span>
+    <span class="badge {{ 'badge-present' if overall_stats.percentage >= 75 else 'badge-absent' }} fs-6">
+      {{ overall_stats.percentage }}%
+    </span>
+  </div>
 </div>
 
-<!-- Personal Attendance Overview Cards -->
-<div class="row g-3 mb-4">
-  <div class="col-sm-6 col-xl-3">
-    <div class="card p-3 border-0 bg-white">
-      <span class="text-muted small">Cumulative Attendance</span>
-      <h3 class="fw-bold mb-0 {{ 'text-danger' if overall_stats.percentage < 75 else 'text-success' }}">
-        {{ overall_stats.percentage }}%
-      </h3>
-      <div class="progress mt-2" style="height: 6px;">
-        <div class="progress-bar {{ 'progress-bar-risk' if overall_stats.percentage < 75 else 'progress-bar-good' }}" 
-             style="width: {{ overall_stats.percentage }}%;"></div>
+<!-- SECTION 1: Active Class Check-In (Clean, Simple, Instant) -->
+{% if active_sessions %}
+  <div class="card mb-4 border-primary shadow-sm">
+    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center py-2">
+      <span class="fw-bold"><i class="bi bi-broadcast me-2"></i>Active Class Attendance Open for Check-In</span>
+      <span class="badge bg-light text-primary">Class In Session</span>
+    </div>
+    <div class="card-body p-4">
+      {% for item in active_sessions %}
+        {% set sess = item.session %}
+        <div class="row align-items-center mb-3 pb-3 {{ 'border-bottom' if not loop.last else '' }}">
+          <div class="col-md-7">
+            <span class="badge bg-secondary mb-1">{{ sess.course.code }}</span>
+            <h5 class="fw-bold mb-1">{{ sess.course.name }}</h5>
+            <div class="text-secondary small">
+              Topic: <strong>{{ sess.title }}</strong> &bull; Room: <strong>{{ sess.room }}</strong> &bull; Lecturer: <strong>{{ sess.course.teacher.full_name }}</strong>
+            </div>
+            <div class="text-muted small mt-1">
+              Session window: {{ sess.session_date.strftime('%Y-%m-%d') }} ({{ sess.start_time.strftime('%H:%M') }} - {{ sess.end_time.strftime('%H:%M') }})
+            </div>
+          </div>
+          
+          <div class="col-md-5 text-md-end mt-3 mt-md-0">
+            {% if item.is_checked_in %}
+              <div class="alert alert-success d-inline-block py-2 px-3 mb-0 text-start border">
+                <i class="bi bi-check-circle-fill text-success me-1"></i>
+                <strong>Presence Recorded</strong>
+                <div class="small text-muted">Checked in at: <strong>{{ item.checkin_time }}</strong></div>
+              </div>
+            {% else %}
+              <form method="POST" action="{{ url_for('student.checkin', session_id=sess.id) }}" class="d-inline-flex flex-column align-items-md-end gap-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {% if sess.checkin_code %}
+                  <div class="input-group input-group-sm" style="max-width: 220px;">
+                    <span class="input-group-text">Code:</span>
+                    <input type="text" name="checkin_code" class="form-control" placeholder="4-digit PIN" required>
+                  </div>
+                {% endif %}
+                <button type="submit" class="btn btn-checkin shadow-sm">
+                  <i class="bi bi-fingerprint me-2"></i> Mark Myself Present
+                </button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+{% else %}
+  <div class="card mb-4 border bg-light p-3">
+    <div class="d-flex align-items-center gap-3">
+      <i class="bi bi-calendar-event fs-3 text-secondary"></i>
+      <div>
+        <strong>No Active Class Check-In Session at This Moment</strong>
+        <p class="text-muted small mb-0">When your instructor opens attendance during class, the check-in button will appear here immediately.</p>
       </div>
-    </div>
-  </div>
-
-  <div class="col-sm-6 col-xl-3">
-    <div class="card p-3 border-0 bg-white">
-      <span class="text-muted small">Sessions Attended</span>
-      <h3 class="fw-bold mb-0 text-dark">{{ overall_stats.attended }}</h3>
-      <span class="text-muted small">{{ overall_stats.present }} Present, {{ overall_stats.late }} Late</span>
-    </div>
-  </div>
-
-  <div class="col-sm-6 col-xl-3">
-    <div class="card p-3 border-0 bg-white">
-      <span class="text-muted small">Unexcused Absences</span>
-      <h3 class="fw-bold mb-0 {{ 'text-danger' if overall_stats.absent > 0 else 'text-muted' }}">
-        {{ overall_stats.absent }}
-      </h3>
-      <span class="text-muted small">Missed without excuse</span>
-    </div>
-  </div>
-
-  <div class="col-sm-6 col-xl-3">
-    <div class="card p-3 border-0 bg-white">
-      <span class="text-muted small">Excused Absences</span>
-      <h3 class="fw-bold mb-0 text-primary">{{ overall_stats.excused }}</h3>
-      <span class="text-muted small">Documented & approved</span>
-    </div>
-  </div>
-</div>
-
-{% if overall_stats.is_at_risk %}
-  <div class="alert alert-danger d-flex align-items-center mb-4">
-    <i class="bi bi-exclamation-triangle-fill fs-4 me-3"></i>
-    <div>
-      <strong>Attendance Warning Notice:</strong> Your overall attendance rate has dropped below the university minimum threshold of <strong>75%</strong>. Please contact your course instructors to review attendance eligibility and prevent examination deregistration.
     </div>
   </div>
 {% endif %}
 
-<!-- Enrolled Courses List -->
-<h4 class="fw-bold mb-3"><i class="bi bi-journal-check text-primary me-2"></i>My Enrolled Courses</h4>
-<div class="row g-4">
-  {% for item in courses_stats %}
-    {% set course = item.course %}
-    {% set st = item.stats %}
-    <div class="col-md-6 col-lg-6">
-      <div class="card h-100 p-4 card-hover">
-        <div class="d-flex justify-content-between align-items-start mb-2">
-          <span class="badge bg-primary text-uppercase fs-6">{{ course.code }}</span>
-          <span class="badge {{ 'bg-danger' if st.is_at_risk else 'bg-success' }} px-3 py-1">
-            {{ st.percentage }}% Attendance
-          </span>
-        </div>
-        <h5 class="fw-bold mb-1">{{ course.name }}</h5>
-        <p class="text-muted small mb-3">Instructor: {{ course.teacher.full_name if course.teacher else 'Unassigned' }}</p>
-
-        <!-- Breakdown Badges -->
-        <div class="d-flex flex-wrap gap-2 mb-3">
-          <span class="badge badge-present">{{ st.present }} Present</span>
-          <span class="badge badge-late">{{ st.late }} Late</span>
-          <span class="badge badge-absent">{{ st.absent }} Absent</span>
-          <span class="badge badge-excused">{{ st.excused }} Excused</span>
-        </div>
-
-        <div class="progress mb-3" style="height: 8px;">
-          <div class="progress-bar {{ 'progress-bar-risk' if st.is_at_risk else 'progress-bar-good' }}" 
-               style="width: {{ st.percentage }}%;"></div>
-        </div>
-
-        <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
-          <span class="text-muted small">{{ st.total_sessions }} Total Sessions</span>
-          <a href="{{ url_for('student.course_attendance', course_id=course.id) }}" class="btn btn-outline-primary btn-sm">
-            View Session History &rarr;
-          </a>
-        </div>
-      </div>
-    </div>
-  {% else %}
-    <div class="col-12">
-      <div class="card p-4 text-center text-muted">
-        <i class="bi bi-journal-x fs-1 text-secondary mb-2"></i>
-        <h5>No active enrollments</h5>
-        <p class="small mb-0">You are not currently enrolled in any course. Please contact administration.</p>
-      </div>
-    </div>
-  {% endfor %}
+<!-- SECTION 2: My Attendance History & Timestamps Table -->
+<div class="card border">
+  <div class="card-header d-flex justify-content-between align-items-center py-2">
+    <span class="fw-bold text-dark"><i class="bi bi-card-checklist me-2"></i>My Attendance History & Timestamps</span>
+    <span class="badge bg-secondary">{{ history_records|length }} Total Records</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Date</th>
+          <th>Course</th>
+          <th>Session / Topic</th>
+          <th>Status</th>
+          <th>Sign-in Timestamp</th>
+          <th>Remarks</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in history_records %}
+          <tr>
+            <td class="fw-semibold text-nowrap">{{ r.session.session_date.strftime('%Y-%m-%d') }}</td>
+            <td><span class="badge bg-secondary">{{ r.session.course.code }}</span></td>
+            <td>{{ r.session.title }}</td>
+            <td>
+              <span class="badge badge-{{ r.status }} text-uppercase px-2 py-1">
+                {{ r.status }}
+              </span>
+            </td>
+            <td>
+              {% if r.checkin_timestamp %}
+                <code>{{ r.checkin_timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</code>
+              {% elif r.marked_at and r.status == 'present' %}
+                <code>{{ r.marked_at.strftime('%Y-%m-%d %H:%M:%S') }}</code>
+              {% else %}
+                <span class="text-muted small">&mdash;</span>
+              {% endif %}
+            </td>
+            <td class="small text-secondary">{{ r.remarks or '&mdash;'|safe }}</td>
+            <td class="text-end">
+              {% if r.status in ['absent', 'late'] %}
+                <a href="{{ url_for('student.record_dispute', record_id=r.id) }}" class="btn btn-outline-secondary btn-sm" title="Request attendance correction">
+                  Correction
+                </a>
+              {% else %}
+                <span class="text-success small"><i class="bi bi-check2"></i> Confirmed</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="text-center py-4 text-muted">No attendance records yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
 {% endblock %}

@@ -1,89 +1,138 @@
 {% extends "base.html" %}
 
-{% block title %}Teacher Portal — AttendEase{% endblock %}
+{% block title %}Teacher Portal — WSB Merito University{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2">
   <div>
-    <h2 class="fw-bold mb-1">Teacher Dashboard</h2>
-    <p class="text-muted small mb-0">Welcome, <strong>{{ current_user.full_name }}</strong>. Manage your courses and attendance registers.</p>
+    <h3 class="fw-bold mb-1">Teacher Course & Attendance Management</h3>
+    <div class="text-secondary small">
+      Instructor: <strong>{{ current_user.full_name }}</strong> ({{ current_user.email }})
+    </div>
   </div>
-  {% if pending_corrections > 0 %}
-    <a href="{{ url_for('teacher.corrections_list') }}" class="btn btn-warning btn-sm shadow-sm">
-      <i class="bi bi-bell-fill me-1"></i> {{ pending_corrections }} Pending Correction Request(s)
-    </a>
-  {% endif %}
 </div>
 
-<!-- Assigned Courses Cards -->
-<h4 class="fw-bold mb-3"><i class="bi bi-journal-bookmark-fill text-primary me-2"></i>My Assigned Courses</h4>
-<div class="row g-4 mb-4">
-  {% for course in courses %}
-    <div class="col-md-6 col-lg-4">
-      <div class="card h-100 p-4 card-hover">
-        <div class="d-flex justify-content-between align-items-start mb-2">
-          <span class="badge bg-primary text-uppercase fs-6">{{ course.code }}</span>
-          <span class="badge bg-light text-secondary border">{{ course.enrollments.count() }} Enrolled</span>
-        </div>
-        <h5 class="fw-bold mb-2">{{ course.name }}</h5>
-        <p class="text-muted small mb-3 flex-grow-1">{{ course.description or 'No syllabus description provided.' }}</p>
-        
-        <div class="d-flex gap-2 mt-auto pt-2 border-top">
-          <a href="{{ url_for('teacher.session_create', course_id=course.id) }}" class="btn btn-primary btn-sm flex-fill">
-            <i class="bi bi-plus-circle me-1"></i> New Session
-          </a>
-          <a href="{{ url_for('teacher.course_detail', course_id=course.id) }}" class="btn btn-outline-secondary btn-sm flex-fill">
-            <i class="bi bi-eye me-1"></i> Details
-          </a>
-        </div>
-      </div>
+<!-- SECTION 1: Active / Open Attendance Sessions -->
+{% if active_sessions %}
+  <div class="card mb-4 border-success shadow-sm">
+    <div class="card-header bg-success text-white py-2 d-flex justify-content-between align-items-center">
+      <span class="fw-bold"><i class="bi bi-broadcast me-2"></i>Active Sessions Currently Open for Student Check-In</span>
+      <span class="badge bg-light text-success">Live Now</span>
     </div>
-  {% else %}
-    <div class="col-12">
-      <div class="card p-4 text-center text-muted">
-        <i class="bi bi-journal-x fs-1 text-secondary mb-2"></i>
-        <h5>No courses assigned</h5>
-        <p class="small mb-0">You currently have no active courses assigned by the administrator.</p>
-      </div>
+    <div class="card-body p-3">
+      {% for sess in active_sessions %}
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center py-2 {{ 'border-bottom' if not loop.last else '' }}">
+          <div>
+            <span class="badge bg-secondary me-1">{{ sess.course.code }}</span>
+            <strong class="fs-6">{{ sess.course.name }}</strong> &mdash; {{ sess.title }}
+            <div class="text-secondary small">
+              Room: <strong>{{ sess.room }}</strong> &bull; Date: <strong>{{ sess.session_date.strftime('%Y-%m-%d') }}</strong>
+              {% if sess.checkin_code %}
+                &bull; Check-in Code PIN: <strong class="badge bg-dark fs-6">{{ sess.checkin_code }}</strong>
+              {% endif %}
+            </div>
+            <div class="text-success small fw-semibold mt-1">
+              <i class="bi bi-person-check-fill me-1"></i> {{ sess.present_count }} of {{ sess.total_students }} students have signed in
+            </div>
+          </div>
+          <div class="mt-3 mt-md-0 d-flex gap-2">
+            <a href="{{ url_for('teacher.session_take', session_id=sess.id) }}" class="btn btn-outline-primary btn-sm">
+              <i class="bi bi-list-check me-1"></i> View Live Register
+            </a>
+            <form method="POST" action="{{ url_for('teacher.session_toggle_active', session_id=sess.id) }}" class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-outline-danger btn-sm" data-confirm="Close this session? Students will no longer be able to self-check-in.">
+                <i class="bi bi-stop-circle me-1"></i> Close Session
+              </button>
+            </form>
+          </div>
+        </div>
+      {% endfor %}
     </div>
-  {% endfor %}
-</div>
+  </div>
+{% endif %}
 
-<!-- Recent Sessions Table -->
-<div class="card p-4">
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <h5 class="fw-bold mb-0"><i class="bi bi-clock-history text-success me-2"></i>Recent Attendance Sessions</h5>
+<!-- SECTION 2: My Assigned Courses (Clean Table) -->
+<div class="card mb-4 border">
+  <div class="card-header py-2 d-flex justify-content-between align-items-center">
+    <span class="fw-bold text-dark"><i class="bi bi-journal-bookmark me-2"></i>My Assigned Courses</span>
+    <span class="text-secondary small">{{ courses|length }} Courses</span>
   </div>
   <div class="table-responsive">
     <table class="table table-hover align-middle mb-0">
       <thead class="table-light">
         <tr>
-          <th>Course</th>
-          <th>Date & Time</th>
-          <th>Topic / Title</th>
-          <th>Location</th>
-          <th>Present / Total</th>
+          <th>Course Code</th>
+          <th>Course Name</th>
+          <th>Term</th>
+          <th>Enrolled Students</th>
           <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for course in courses %}
+          <tr>
+            <td><span class="badge bg-secondary font-monospace">{{ course.code }}</span></td>
+            <td><strong>{{ course.name }}</strong></td>
+            <td><small class="text-secondary">{{ course.term.name }}</small></td>
+            <td>
+              <span class="badge bg-light text-dark border">{{ course.enrollments.count() }} Students</span>
+            </td>
+            <td class="text-end">
+              <a href="{{ url_for('teacher.session_create', course_id=course.id) }}" class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-circle me-1"></i> Post / Open Attendance
+              </a>
+              <a href="{{ url_for('teacher.course_detail', course_id=course.id) }}" class="btn btn-outline-secondary btn-sm ms-1">
+                Course History
+              </a>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="text-center py-4 text-muted">No courses currently assigned to your account.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- SECTION 3: Recent Attendance Sessions History -->
+<div class="card border">
+  <div class="card-header py-2">
+    <span class="fw-bold text-dark"><i class="bi bi-clock-history me-2"></i>Recent Attendance Sessions</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Date</th>
+          <th>Course</th>
+          <th>Topic / Description</th>
+          <th>Present / Enrolled</th>
+          <th>Status</th>
+          <th class="text-end">Register</th>
         </tr>
       </thead>
       <tbody>
         {% for sess in recent_sessions %}
           <tr>
-            <td><span class="badge bg-primary text-uppercase">{{ sess.course.code }}</span></td>
+            <td class="text-nowrap fw-semibold">{{ sess.session_date.strftime('%Y-%m-%d') }}</td>
+            <td><span class="badge bg-secondary">{{ sess.course.code }}</span></td>
+            <td>{{ sess.title }}</td>
             <td>
-              <strong>{{ sess.session_date.strftime('%Y-%m-%d') }}</strong>
-              <div class="text-muted small">{{ sess.start_time.strftime('%H:%M') }} - {{ sess.end_time.strftime('%H:%M') }}</div>
-            </td>
-            <td class="fw-semibold">{{ sess.title }}</td>
-            <td><small class="text-muted">{{ sess.room or 'Lab' }}</small></td>
-            <td>
-              <span class="badge bg-success-subtle text-success">
-                {{ sess.present_count + sess.late_count }} / {{ sess.total_students }} Attended
+              <span class="badge bg-light text-dark border">
+                {{ sess.present_count }} / {{ sess.total_students }}
               </span>
             </td>
+            <td>
+              {% if sess.is_active %}
+                <span class="badge bg-success">Active / Open</span>
+              {% else %}
+                <span class="badge bg-secondary">Closed</span>
+              {% endif %}
+            </td>
             <td class="text-end">
-              <a href="{{ url_for('teacher.session_take', session_id=sess.id) }}" class="btn btn-outline-primary btn-sm">
-                <i class="bi bi-pencil-square me-1"></i> Open Register
+              <a href="{{ url_for('teacher.session_take', session_id=sess.id) }}" class="btn btn-outline-secondary btn-sm">
+                View Register &rarr;
               </a>
             </td>
           </tr>
