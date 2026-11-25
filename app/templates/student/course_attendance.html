@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}{{ course.code }} Attendance History — AttendEase{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <span class="badge bg-primary text-uppercase">{{ course.code }}</span>
+    <h2 class="fw-bold mb-1 d-inline-block ms-2">{{ course.name }} — My Attendance</h2>
+    <p class="text-muted small mb-0">Instructor: <strong>{{ course.teacher.full_name }}</strong> | Academic Term: <strong>{{ course.term.name }}</strong></p>
+  </div>
+  <a href="{{ url_for('student.dashboard') }}" class="btn btn-outline-secondary btn-sm">&larr; Back to Dashboard</a>
+</div>
+
+<!-- Course Attendance Metric Card -->
+<div class="card p-4 mb-4 bg-white shadow-sm">
+  <div class="row align-items-center">
+    <div class="col-md-4 border-end">
+      <span class="text-muted small d-block">Course Attendance Percentage</span>
+      <h2 class="fw-bold mb-0 {{ 'text-danger' if stats.percentage < 75 else 'text-success' }}">
+        {{ stats.percentage }}%
+      </h2>
+      <span class="badge {{ 'bg-danger' if stats.is_at_risk else 'bg-success' }} mt-1">
+        {{ 'AT RISK (< 75%)' if stats.is_at_risk else 'GOOD STANDING' }}
+      </span>
+    </div>
+    <div class="col-md-8 ps-md-4 mt-3 mt-md-0">
+      <div class="row g-2 text-center">
+        <div class="col-3">
+          <div class="p-2 border rounded bg-light">
+            <span class="text-muted small d-block">Present</span>
+            <strong class="text-success fs-5">{{ stats.present }}</strong>
+          </div>
+        </div>
+        <div class="col-3">
+          <div class="p-2 border rounded bg-light">
+            <span class="text-muted small d-block">Late</span>
+            <strong class="text-warning fs-5">{{ stats.late }}</strong>
+          </div>
+        </div>
+        <div class="col-3">
+          <div class="p-2 border rounded bg-light">
+            <span class="text-muted small d-block">Absent</span>
+            <strong class="text-danger fs-5">{{ stats.absent }}</strong>
+          </div>
+        </div>
+        <div class="col-3">
+          <div class="p-2 border rounded bg-light">
+            <span class="text-muted small d-block">Excused</span>
+            <strong class="text-primary fs-5">{{ stats.excused }}</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Detailed Session by Session History -->
+<div class="card p-4">
+  <h5 class="fw-bold mb-3"><i class="bi bi-clock-history text-primary me-2"></i>Class Session Attendance Records</h5>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Date</th>
+          <th>Session Topic</th>
+          <th>Time Window & Room</th>
+          <th>Recorded Status</th>
+          <th>Remarks</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in records %}
+          <tr>
+            <td class="fw-bold text-nowrap">{{ r.session.session_date.strftime('%Y-%m-%d') }}</td>
+            <td>{{ r.session.title }}</td>
+            <td class="text-muted small">
+              {{ r.session.start_time.strftime('%H:%M') }} - {{ r.session.end_time.strftime('%H:%M') }} &bull; {{ r.session.room }}
+            </td>
+            <td>
+              <span class="badge badge-{{ r.status }} text-uppercase px-2 py-1">
+                {{ r.status }}
+              </span>
+            </td>
+            <td class="small text-muted">{{ r.remarks or '&mdash;'|safe }}</td>
+            <td class="text-end">
+              {% if r.status in ['absent', 'late'] %}
+                <a href="{{ url_for('student.record_dispute', record_id=r.id) }}" class="btn btn-outline-warning btn-sm" title="Dispute or Request Correction">
+                  <i class="bi bi-flag-fill me-1"></i> Dispute / Correct
+                </a>
+              {% else %}
+                <span class="text-muted small"><i class="bi bi-check2 text-success"></i> Confirmed</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="text-center py-4 text-muted">No attendance sessions recorded yet for this course.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,129 @@
+/* AttendEase Custom Stylesheet */
+:root {
+  --brand-primary: #1a56db;
+  --brand-secondary: #0e9f6e;
+  --brand-dark: #1e293b;
+  --brand-light: #f8fafc;
+  --status-present: #0e9f6e;
+  --status-late: #d97706;
+  --status-absent: #e02424;
+  --status-excused: #3f83f8;
+}
+
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background-color: #f1f5f9;
+  color: #334155;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+main {
+  flex: 1;
+}
+
+.navbar-brand {
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+.card {
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.stat-icon-box {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+}
+
+/* Attendance Status Badges */
+.badge-present {
+  background-color: #def7ec;
+  color: #03543f;
+  border: 1px solid #bcf0da;
+}
+
+.badge-late {
+  background-color: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+
+.badge-absent {
+  background-color: #fde8e8;
+  color: #9b1c1c;
+  border: 1px solid #fbd5d5;
+}
+
+.badge-excused {
+  background-color: #e1effe;
+  color: #1e429f;
+  border: 1px solid #c3ddfd;
+}
+
+/* Radio button group styling for attendance register */
+.btn-check:checked + .btn-outline-success {
+  background-color: #0e9f6e !important;
+  color: #fff !important;
+  border-color: #0e9f6e !important;
+}
+
+.btn-check:checked + .btn-outline-warning {
+  background-color: #d97706 !important;
+  color: #fff !important;
+  border-color: #d97706 !important;
+}
+
+.btn-check:checked + .btn-outline-danger {
+  background-color: #e02424 !important;
+  color: #fff !important;
+  border-color: #e02424 !important;
+}
+
+.btn-check:checked + .btn-outline-info {
+  background-color: #3f83f8 !important;
+  color: #fff !important;
+  border-color: #3f83f8 !important;
+}
+
+/* Progress bar customizations */
+.progress-bar-risk {
+  background-color: #e02424;
+}
+
+.progress-bar-warning {
+  background-color: #d97706;
+}
+
+.progress-bar-good {
+  background-color: #0e9f6e;
+}
+
+/* Print styling for thesis reports */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background-color: #ffffff;
+    color: #000000;
+  }
+  .card {
+    border: none !important;
+    box-shadow: none !important;
+  }
+}

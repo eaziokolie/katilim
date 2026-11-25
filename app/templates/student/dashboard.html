@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}Student Portal — AttendEase{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2 class="fw-bold mb-1">Student Attendance Portal</h2>
+    <p class="text-muted small mb-0">
+      Welcome, <strong>{{ current_user.full_name }}</strong> (Index: <code>{{ profile.student_index_number }}</code> &bull; Group: <strong>{{ profile.group_name }}</strong>)
+    </p>
+  </div>
+  {% if pending_corrections > 0 %}
+    <a href="{{ url_for('student.corrections_list') }}" class="btn btn-outline-info btn-sm">
+      <i class="bi bi-clock-history me-1"></i> {{ pending_corrections }} Active Correction Dispute(s)
+    </a>
+  {% endif %}
+</div>
+
+<!-- Personal Attendance Overview Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="card p-3 border-0 bg-white">
+      <span class="text-muted small">Cumulative Attendance</span>
+      <h3 class="fw-bold mb-0 {{ 'text-danger' if overall_stats.percentage < 75 else 'text-success' }}">
+        {{ overall_stats.percentage }}%
+      </h3>
+      <div class="progress mt-2" style="height: 6px;">
+        <div class="progress-bar {{ 'progress-bar-risk' if overall_stats.percentage < 75 else 'progress-bar-good' }}" 
+             style="width: {{ overall_stats.percentage }}%;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="card p-3 border-0 bg-white">
+      <span class="text-muted small">Sessions Attended</span>
+      <h3 class="fw-bold mb-0 text-dark">{{ overall_stats.attended }}</h3>
+      <span class="text-muted small">{{ overall_stats.present }} Present, {{ overall_stats.late }} Late</span>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="card p-3 border-0 bg-white">
+      <span class="text-muted small">Unexcused Absences</span>
+      <h3 class="fw-bold mb-0 {{ 'text-danger' if overall_stats.absent > 0 else 'text-muted' }}">
+        {{ overall_stats.absent }}
+      </h3>
+      <span class="text-muted small">Missed without excuse</span>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="card p-3 border-0 bg-white">
+      <span class="text-muted small">Excused Absences</span>
+      <h3 class="fw-bold mb-0 text-primary">{{ overall_stats.excused }}</h3>
+      <span class="text-muted small">Documented & approved</span>
+    </div>
+  </div>
+</div>
+
+{% if overall_stats.is_at_risk %}
+  <div class="alert alert-danger d-flex align-items-center mb-4">
+    <i class="bi bi-exclamation-triangle-fill fs-4 me-3"></i>
+    <div>
+      <strong>Attendance Warning Notice:</strong> Your overall attendance rate has dropped below the university minimum threshold of <strong>75%</strong>. Please contact your course instructors to review attendance eligibility and prevent examination deregistration.
+    </div>
+  </div>
+{% endif %}
+
+<!-- Enrolled Courses List -->
+<h4 class="fw-bold mb-3"><i class="bi bi-journal-check text-primary me-2"></i>My Enrolled Courses</h4>
+<div class="row g-4">
+  {% for item in courses_stats %}
+    {% set course = item.course %}
+    {% set st = item.stats %}
+    <div class="col-md-6 col-lg-6">
+      <div class="card h-100 p-4 card-hover">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="badge bg-primary text-uppercase fs-6">{{ course.code }}</span>
+          <span class="badge {{ 'bg-danger' if st.is_at_risk else 'bg-success' }} px-3 py-1">
+            {{ st.percentage }}% Attendance
+          </span>
+        </div>
+        <h5 class="fw-bold mb-1">{{ course.name }}</h5>
+        <p class="text-muted small mb-3">Instructor: {{ course.teacher.full_name if course.teacher else 'Unassigned' }}</p>
+
+        <!-- Breakdown Badges -->
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <span class="badge badge-present">{{ st.present }} Present</span>
+          <span class="badge badge-late">{{ st.late }} Late</span>
+          <span class="badge badge-absent">{{ st.absent }} Absent</span>
+          <span class="badge badge-excused">{{ st.excused }} Excused</span>
+        </div>
+
+        <div class="progress mb-3" style="height: 8px;">
+          <div class="progress-bar {{ 'progress-bar-risk' if st.is_at_risk else 'progress-bar-good' }}" 
+               style="width: {{ st.percentage }}%;"></div>
+        </div>
+
+        <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
+          <span class="text-muted small">{{ st.total_sessions }} Total Sessions</span>
+          <a href="{{ url_for('student.course_attendance', course_id=course.id) }}" class="btn btn-outline-primary btn-sm">
+            View Session History &rarr;
+          </a>
+        </div>
+      </div>
+    </div>
+  {% else %}
+    <div class="col-12">
+      <div class="card p-4 text-center text-muted">
+        <i class="bi bi-journal-x fs-1 text-secondary mb-2"></i>
+        <h5>No active enrollments</h5>
+        <p class="small mb-0">You are not currently enrolled in any course. Please contact administration.</p>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

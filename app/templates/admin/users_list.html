@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}User Management — AttendEase{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2 class="fw-bold mb-1">User Management</h2>
+    <p class="text-muted small mb-0">Create, edit, and deactivate system accounts</p>
+  </div>
+  <a href="{{ url_for('admin.user_create') }}" class="btn btn-primary">
+    <i class="bi bi-person-plus-fill me-1"></i> Add New User
+  </a>
+</div>
+
+<!-- Filter Pills -->
+<div class="mb-3 d-flex gap-2">
+  <a href="{{ url_for('admin.users_list') }}" class="btn btn-sm {{ 'btn-dark' if not role_filter else 'btn-outline-secondary' }}">
+    All Users ({{ users|length }})
+  </a>
+  <a href="{{ url_for('admin.users_list', role='student') }}" class="btn btn-sm {{ 'btn-dark' if role_filter == 'student' else 'btn-outline-secondary' }}">
+    Students
+  </a>
+  <a href="{{ url_for('admin.users_list', role='teacher') }}" class="btn btn-sm {{ 'btn-dark' if role_filter == 'teacher' else 'btn-outline-secondary' }}">
+    Teachers
+  </a>
+  <a href="{{ url_for('admin.users_list', role='admin') }}" class="btn btn-sm {{ 'btn-dark' if role_filter == 'admin' else 'btn-outline-secondary' }}">
+    Administrators
+  </a>
+</div>
+
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Name & Username</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Index / Details</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td>
+              <div class="fw-bold">{{ u.full_name }}</div>
+              <small class="text-muted">@{{ u.username }}</small>
+            </td>
+            <td>{{ u.email }}</td>
+            <td>
+              {% if u.is_admin %}
+                <span class="badge bg-danger">Admin</span>
+              {% elif u.is_teacher %}
+                <span class="badge bg-success">Teacher</span>
+              {% else %}
+                <span class="badge bg-info text-dark">Student</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if u.is_student and u.student_profile %}
+                <code>{{ u.student_profile.student_index_number }}</code>
+                <span class="badge bg-light text-secondary border ms-1">{{ u.student_profile.group_name }}</span>
+              {% elif u.is_teacher %}
+                <span class="text-muted small">{{ u.taught_courses.count() }} Courses</span>
+              {% else %}
+                <span class="text-muted small">&mdash;</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if u.is_active %}
+                <span class="badge bg-success-subtle text-success border border-success-subtle">Active</span>
+              {% else %}
+                <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Disabled</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              <a href="{{ url_for('admin.user_edit', user_id=u.id) }}" class="btn btn-outline-secondary btn-sm me-1" title="Edit User">
+                <i class="bi bi-pencil"></i>
+              </a>
+              {% if u.id != current_user.id %}
+                <form method="POST" action="{{ url_for('admin.user_toggle_status', user_id=u.id) }}" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm {{ 'btn-outline-danger' if u.is_active else 'btn-outline-success' }}" 
+                          data-confirm="Are you sure you want to {{ 'deactivate' if u.is_active else 'activate' }} this user?"
+                          title="{{ 'Deactivate' if u.is_active else 'Activate' }}">
+                    <i class="bi {{ 'bi-person-x' if u.is_active else 'bi-person-check' }}"></i>
+                  </button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="6" class="text-center py-4 text-muted">No users found matching filter.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

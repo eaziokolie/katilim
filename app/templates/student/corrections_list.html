@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}My Correction Requests — AttendEase{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2 class="fw-bold mb-1">My Attendance Correction Requests</h2>
+    <p class="text-muted small mb-0">Track the status of your submitted attendance disputes and teacher review decisions</p>
+  </div>
+  <a href="{{ url_for('student.dashboard') }}" class="btn btn-outline-secondary btn-sm">&larr; Back to Dashboard</a>
+</div>
+
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Submitted</th>
+          <th>Course & Session</th>
+          <th>Status Change</th>
+          <th>My Reason</th>
+          <th>Teacher Decision</th>
+          <th>Comments</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for req in requests %}
+          <tr>
+            <td class="text-nowrap text-muted small">{{ req.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td>
+              <span class="badge bg-primary text-uppercase">{{ req.record.session.course.code }}</span>
+              <div class="fw-semibold small">{{ req.record.session.title }}</div>
+              <small class="text-muted">{{ req.record.session.session_date.strftime('%Y-%m-%d') }}</small>
+            </td>
+            <td>
+              <span class="badge badge-{{ req.record.status }}">{{ req.record.status }}</span>
+              <i class="bi bi-arrow-right mx-1 text-muted"></i>
+              <span class="badge badge-{{ req.requested_status }}">{{ req.requested_status }}</span>
+            </td>
+            <td class="small" style="max-width: 250px;">{{ req.reason }}</td>
+            <td>
+              {% if req.status == 'pending' %}
+                <span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split me-1"></i> Under Review</span>
+              {% elif req.status == 'approved' %}
+                <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i> Approved</span>
+              {% else %}
+                <span class="badge bg-danger"><i class="bi bi-x-circle me-1"></i> Rejected</span>
+              {% endif %}
+            </td>
+            <td class="small text-muted">
+              {% if req.review_comment %}
+                <em>"{{ req.review_comment }}"</em>
+                <div class="text-muted" style="font-size: 0.75rem;">By {{ req.reviewer.full_name if req.reviewer else 'Teacher' }}</div>
+              {% else %}
+                &mdash;
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="text-center py-4 text-muted">You have not submitted any correction requests.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

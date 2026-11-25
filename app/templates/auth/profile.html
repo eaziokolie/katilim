@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Profile & Security — AttendEase{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-md-5 col-lg-4">
+    <div class="card p-4">
+      <div class="text-center mb-3">
+        <div class="stat-icon-box bg-secondary text-white mx-auto mb-2" style="width: 64px; height: 64px; font-size: 2rem;">
+          <i class="bi bi-person"></i>
+        </div>
+        <h4 class="fw-bold mb-0">{{ user.full_name }}</h4>
+        <span class="badge bg-primary text-uppercase mt-1">{{ user.role }}</span>
+      </div>
+
+      <ul class="list-group list-group-flush small">
+        <li class="list-group-item d-flex justify-content-between px-0">
+          <span class="text-muted">Username</span>
+          <strong>{{ user.username }}</strong>
+        </li>
+        <li class="list-group-item d-flex justify-content-between px-0">
+          <span class="text-muted">Email</span>
+          <strong>{{ user.email }}</strong>
+        </li>
+        {% if user.is_student and user.student_profile %}
+          <li class="list-group-item d-flex justify-content-between px-0">
+            <span class="text-muted">Student Index No.</span>
+            <strong>{{ user.student_profile.student_index_number }}</strong>
+          </li>
+          <li class="list-group-item d-flex justify-content-between px-0">
+            <span class="text-muted">Academic Group</span>
+            <strong>{{ user.student_profile.group_name }}</strong>
+          </li>
+        {% endif %}
+        <li class="list-group-item d-flex justify-content-between px-0">
+          <span class="text-muted">Member Since</span>
+          <span>{{ user.created_at.strftime('%Y-%m-%d') }}</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-md-7 col-lg-8">
+    <div class="card p-4">
+      <h5 class="fw-bold mb-3"><i class="bi bi-shield-lock me-2 text-primary"></i>Change Account Password</h5>
+      <p class="text-muted small">Choose a strong password containing at least 6 characters.</p>
+
+      <form method="POST" action="{{ url_for('auth.profile') }}">
+        {{ password_form.hidden_tag() }}
+
+        <div class="mb-3">
+          {{ password_form.old_password.label(class="form-label fw-semibold") }}
+          {{ password_form.old_password(class="form-control" + (" is-invalid" if password_form.old_password.errors else "")) }}
+          {% for error in password_form.old_password.errors %}
+            <div class="invalid-feedback">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="mb-3">
+          {{ password_form.new_password.label(class="form-label fw-semibold") }}
+          {{ password_form.new_password(class="form-control" + (" is-invalid" if password_form.new_password.errors else "")) }}
+          {% for error in password_form.new_password.errors %}
+            <div class="invalid-feedback">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="mb-3">
+          {{ password_form.confirm_new_password.label(class="form-label fw-semibold") }}
+          {{ password_form.confirm_new_password(class="form-control" + (" is-invalid" if password_form.confirm_new_password.errors else "")) }}
+          {% for error in password_form.confirm_new_password.errors %}
+            <div class="invalid-feedback">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+          <i class="bi bi-check2-circle me-1"></i> Update Password
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

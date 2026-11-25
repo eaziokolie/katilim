@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}Administrator Dashboard — AttendEase{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2 class="fw-bold mb-1">Administrative Dashboard</h2>
+    <p class="text-muted small mb-0">
+      Academic Term: <strong class="text-primary">{{ current_term.name if current_term else 'No active term set' }}</strong>
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('admin.user_create') }}" class="btn btn-primary btn-sm">
+      <i class="bi bi-person-plus me-1"></i> Add User
+    </a>
+    <a href="{{ url_for('admin.courses') }}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-journal-plus me-1"></i> Manage Courses
+    </a>
+  </div>
+</div>
+
+<!-- Stats Counter Grid -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="card p-3 border-0 bg-white">
+      <div class="d-flex align-items-center gap-3">
+        <div class="stat-icon-box bg-primary text-white">
+          <i class="bi bi-people-fill"></i>
+        </div>
+        <div>
+          <span class="text-muted small d-block">Total Users</span>
+          <h3 class="fw-bold mb-0">{{ stats.total_users }}</h3>
+          <span class="text-secondary small">{{ stats.students_count }} students, {{ stats.teachers_count }} teachers</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="card p-3 border-0 bg-white">
+      <div class="d-flex align-items-center gap-3">
+        <div class="stat-icon-box bg-success text-white">
+          <i class="bi bi-journal-bookmark-fill"></i>
+        </div>
+        <div>
+          <span class="text-muted small d-block">Active Courses</span>
+          <h3 class="fw-bold mb-0">{{ stats.courses_count }}</h3>
+          <span class="text-success small">Catalog ready</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="card p-3 border-0 bg-white">
+      <div class="d-flex align-items-center gap-3">
+        <div class="stat-icon-box bg-info text-white">
+          <i class="bi bi-calendar-event-fill"></i>
+        </div>
+        <div>
+          <span class="text-muted small d-block">Recorded Sessions</span>
+          <h3 class="fw-bold mb-0">{{ stats.sessions_count }}</h3>
+          <span class="text-info small">Institution-wide</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="card p-3 border-0 bg-white">
+      <div class="d-flex align-items-center gap-3">
+        <div class="stat-icon-box bg-warning text-white">
+          <i class="bi bi-exclamation-octagon-fill"></i>
+        </div>
+        <div>
+          <span class="text-muted small d-block">Pending Corrections</span>
+          <h3 class="fw-bold mb-0">{{ stats.pending_corrections }}</h3>
+          <span class="text-warning small">Awaiting review</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Recent Audit Activity -->
+  <div class="col-lg-7">
+    <div class="card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-shield-check text-primary me-2"></i>Recent Security Audit Trail</h5>
+        <a href="{{ url_for('admin.audit_logs') }}" class="small text-decoration-none">View All Logs &rarr;</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle small mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Timestamp</th>
+              <th>Action</th>
+              <th>Actor</th>
+              <th>Details</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for log in recent_logs %}
+              <tr>
+                <td class="text-muted">{{ log.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td><span class="badge bg-secondary-subtle text-secondary">{{ log.action }}</span></td>
+                <td>{{ log.user.username if log.user else 'System' }}</td>
+                <td class="text-truncate" style="max-width: 200px;">{{ log.details }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="text-center text-muted py-3">No audit records recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Active Courses Overview -->
+  <div class="col-lg-5">
+    <div class="card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-book text-success me-2"></i>Active Courses</h5>
+        <a href="{{ url_for('admin.courses') }}" class="small text-decoration-none">Manage &rarr;</a>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for course in recent_courses %}
+          <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+            <div>
+              <strong>{{ course.code }}</strong> — {{ course.name }}
+              <div class="text-muted small">Teacher: {{ course.teacher.full_name if course.teacher else 'Unassigned' }}</div>
+            </div>
+            <a href="{{ url_for('admin.course_enrollments', course_id=course.id) }}" class="btn btn-outline-primary btn-sm">
+              <i class="bi bi-people"></i> {{ course.enrollments.count() }}
+            </a>
+          </li>
+        {% else %}
+          <li class="list-group-item text-center text-muted py-3">No active courses registered.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

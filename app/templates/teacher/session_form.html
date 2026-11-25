@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Create Attendance Session — AttendEase{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card p-4 p-md-5">
+      <div class="d-flex align-items-center justify-content-between mb-4">
+        <div>
+          <span class="badge bg-primary text-uppercase">{{ course.code }}</span>
+          <h3 class="fw-bold mb-1">Create Attendance Session</h3>
+          <p class="text-muted small mb-0">{{ course.name }}</p>
+        </div>
+        <a href="{{ url_for('teacher.course_detail', course_id=course.id) }}" class="btn btn-outline-secondary btn-sm">&larr; Back to Course</a>
+      </div>
+
+      <form method="POST">
+        {{ form.hidden_tag() }}
+
+        <div class="mb-3">
+          {{ form.title.label(class="form-label fw-semibold") }}
+          {{ form.title(class="form-control" + (" is-invalid" if form.title.errors else ""), placeholder="e.g. Lab 03: Relational Schema Normalization") }}
+          {% for error in form.title.errors %}
+            <div class="invalid-feedback">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            {{ form.session_date.label(class="form-label fw-semibold") }}
+            {{ form.session_date(class="form-control" + (" is-invalid" if form.session_date.errors else "")) }}
+            {% for error in form.session_date.errors %}
+              <div class="invalid-feedback">{{ error }}</div>
+            {% endfor %}
+          </div>
+          <div class="col-md-6">
+            {{ form.room.label(class="form-label fw-semibold") }}
+            {{ form.room(class="form-control", placeholder="e.g. Room 204") }}
+          </div>
+
+          <div class="col-md-6">
+            {{ form.start_time.label(class="form-label fw-semibold") }}
+            {{ form.start_time(class="form-control" + (" is-invalid" if form.start_time.errors else "")) }}
+            {% for error in form.start_time.errors %}
+              <div class="invalid-feedback">{{ error }}</div>
+            {% endfor %}
+          </div>
+          <div class="col-md-6">
+            {{ form.end_time.label(class="form-label fw-semibold") }}
+            {{ form.end_time(class="form-control" + (" is-invalid" if form.end_time.errors else "")) }}
+            {% for error in form.end_time.errors %}
+              <div class="invalid-feedback">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="col-12">
+            {{ form.late_threshold_minutes.label(class="form-label fw-semibold") }}
+            {{ form.late_threshold_minutes(class="form-control", style="max-width: 200px;") }}
+            <div class="form-text">Number of minutes after start time when arrival is classified as Late.</div>
+          </div>
+        </div>
+
+        <div class="alert alert-info d-flex align-items-center small mt-3">
+          <i class="bi bi-info-circle-fill me-2 fs-5"></i>
+          <div>
+            Creating this session will automatically populate the attendance register for all <strong>{{ course.enrollments.count() }}</strong> currently enrolled students.
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary px-4 py-2 mt-2">
+          <i class="bi bi-check2-circle me-1"></i> Create Session & Open Register
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

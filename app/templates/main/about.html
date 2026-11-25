@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}About AttendEase — Academic Specifications{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-10">
+    <div class="card p-4 p-md-5 mb-4">
+      <div class="d-flex align-items-center gap-2 mb-3">
+        <span class="badge bg-primary">Degree Thesis Documentation</span>
+        <span class="text-muted small">WSB Merito University in Wrocław</span>
+      </div>
+      <h2 class="fw-bold mb-3">AttendEase — Web-Based Attendance Management System</h2>
+      <p class="lead text-secondary">
+        This software engineering project was designed, implemented, and documented as a bachelor's degree engineering thesis (VI PRK level) at the Faculty of Finance and Management, WSB Merito University in Wrocław.
+      </p>
+
+      <hr class="my-4">
+
+      <h4 class="fw-bold text-dark mb-3"><i class="bi bi-bullseye text-primary me-2"></i>1. Project Aim and Problem Statement</h4>
+      <p>
+        Traditional attendance tracking in higher education relies heavily on paper sign-in sheets or fragmented spreadsheets. These legacy approaches suffer from significant drawbacks: manual data entry overhead, risk of proxy attendance ("buddy punching"), physical loss or damage to paper sheets, delay in identifying at-risk students who fail mandatory attendance thresholds, and lack of transparent communication between students and faculty regarding excused absences or corrections.
+      </p>
+      <p>
+        <strong>AttendEase</strong> addresses these challenges by delivering an accessible, centralized, cloud-ready web platform that digitizes the entire attendance lifecycle: from course and enrollment setup to real-time session recording, student self-monitoring, transparent dispute resolution, and exportable analytics.
+      </p>
+
+      <h4 class="fw-bold text-dark mt-4 mb-3"><i class="bi bi-diagram-3-fill text-primary me-2"></i>2. Architecture & Technology Stack</h4>
+      <div class="table-responsive mb-4">
+        <table class="table table-bordered table-striped align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>Layer</th>
+              <th>Selected Technology</th>
+              <th>Architectural Justification</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Application Core</strong></td>
+              <td>Python 3.14 + Flask</td>
+              <td>Lightweight microframework utilizing the Application Factory and Blueprint design patterns for strict modularity and maintainability.</td>
+            </tr>
+            <tr>
+              <td><strong>Relational Database</strong></td>
+              <td>PostgreSQL / SQLite + SQLAlchemy 2.0</td>
+              <td>Normalized relational schema enforcing foreign keys, unique constraints (preventing duplicate attendance), and ACID transaction guarantees.</td>
+            </tr>
+            <tr>
+              <td><strong>Database Migrations</strong></td>
+              <td>Flask-Migrate (Alembic)</td>
+              <td>Reproducible, version-controlled database schema evolution across development and cloud deployment environments.</td>
+            </tr>
+            <tr>
+              <td><strong>Authentication & RBAC</strong></td>
+              <td>Flask-Login + Werkzeug Security</td>
+              <td>Session management with secure password hashing (scrypt/pbkdf2), role-based view decorators, and cookie security flags.</td>
+            </tr>
+            <tr>
+              <td><strong>Forms & Validation</strong></td>
+              <td>Flask-WTF + WTForms</td>
+              <td>Strict server-side validation against injection attacks and built-in CSRF token protection for state-changing requests.</td>
+            </tr>
+            <tr>
+              <td><strong>Frontend & Visualization</strong></td>
+              <td>Bootstrap 5 + Chart.js</td>
+              <td>Responsive grid, accessible design across desktop and mobile devices, and dynamic visual analytics.</td>
+            </tr>
+            <tr>
+              <td><strong>Quality Assurance</strong></td>
+              <td>pytest</td>
+              <td>Automated unit and integration test suite with coverage of auth, role boundaries, calculations, and database integrity.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4 class="fw-bold text-dark mt-4 mb-3"><i class="bi bi-calculator text-primary me-2"></i>3. Attendance Calculation Methodology</h4>
+      <p>
+        To ensure academic fairness and compliance with European university standards:
+      </p>
+      <ul>
+        <li><strong>Attended Sessions:</strong> Count of sessions where student status is <code>Present</code> or <code>Late</code>.</li>
+        <li><strong>Excused Absences:</strong> Documented medical or official university absences; excluded from the eligible calculation denominator so the student is not penalized.</li>
+        <li><strong>Eligible Sessions:</strong> <code>Total Sessions Recorded - Excused Absences</code>.</li>
+        <li><strong>Attendance Percentage:</strong> <code>(Attended Sessions / Eligible Sessions) * 100%</code>.</li>
+        <li><strong>At-Risk Criterion:</strong> Any student with an attendance rate strictly below <strong>75.0%</strong> (with at least 3 completed course sessions) is automatically flagged as "At Risk" in faculty dashboards.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

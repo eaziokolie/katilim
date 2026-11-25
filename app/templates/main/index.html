@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}Welcome to AttendEase{% endblock %}
+
+{% block content %}
+<div class="row align-items-center py-5">
+  <div class="col-lg-7">
+    <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill mb-3">
+      <i class="bi bi-mortarboard-fill me-1"></i> Bachelor's Degree Thesis Project — WSB Merito Wrocław
+    </span>
+    <h1 class="display-4 fw-bold text-dark lh-tight mb-3">
+      Digitized Attendance Tracking for Modern Higher Education
+    </h1>
+    <p class="lead text-secondary mb-4">
+      <strong>AttendEase</strong> eliminates paper registers with a secure, cloud-ready attendance management platform. Built for university administrators, instructors, and students with real-time analytics, automated eligibility calculations, and transparent dispute workflows.
+    </p>
+    <div class="d-flex flex-wrap gap-3">
+      <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-lg px-4 shadow-sm">
+        <i class="bi bi-box-arrow-in-right me-2"></i> Access Platform
+      </a>
+      <a href="{{ url_for('main.about') }}" class="btn btn-outline-secondary btn-lg px-4">
+        <i class="bi bi-info-circle me-2"></i> System Architecture & Specs
+      </a>
+    </div>
+  </div>
+  <div class="col-lg-5 mt-4 mt-lg-0">
+    <div class="card border-0 shadow-lg bg-white p-4">
+      <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+        <i class="bi bi-key-fill text-primary"></i> Evaluation & Defense Credentials
+      </h5>
+      <p class="text-muted small">
+        Pre-configured accounts for testing role-based access control and system workflows during the thesis defense:
+      </p>
+      <div class="list-group list-group-flush mb-3">
+        <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+          <div>
+            <span class="badge bg-danger me-2">Admin</span>
+            <code>admin</code>
+          </div>
+          <span class="text-muted small">Password: <code>Admin123!</code></span>
+        </div>
+        <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+          <div>
+            <span class="badge bg-success me-2">Teacher</span>
+            <code>prof.nowak</code>
+          </div>
+          <span class="text-muted small">Password: <code>Teacher123!</code></span>
+        </div>
+        <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+          <div>
+            <span class="badge bg-info text-dark me-2">Student</span>
+            <code>student1</code>
+          </div>
+          <span class="text-muted small">Password: <code>Student123!</code></span>
+        </div>
+      </div>
+      <a href="{{ url_for('auth.login') }}" class="btn btn-light w-100 border text-center">
+        Go to Login Page &rarr;
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Features Section -->
+<div class="row g-4 py-4">
+  <div class="col-md-4">
+    <div class="card h-100 p-4 card-hover">
+      <div class="stat-icon-box bg-primary text-white mb-3">
+        <i class="bi bi-shield-lock-fill"></i>
+      </div>
+      <h5 class="fw-bold">Role-Based Security</h5>
+      <p class="text-muted small mb-0">
+        Strict server-side authorization separating Administrator, Teacher, and Student roles. All sensitive actions are logged in an immutable audit trail.
+      </p>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100 p-4 card-hover">
+      <div class="stat-icon-box bg-success text-white mb-3">
+        <i class="bi bi-check2-circle"></i>
+      </div>
+      <h5 class="fw-bold">Batch Attendance Recording</h5>
+      <p class="text-muted small mb-0">
+        Instructors record an entire class with one-click full-class presets or granular per-student toggles with late-arrival thresholds and remarks.
+      </p>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100 p-4 card-hover">
+      <div class="stat-icon-box bg-info text-white mb-3">
+        <i class="bi bi-graph-up-arrow"></i>
+      </div>
+      <h5 class="fw-bold">Analytics & Dispute Workflow</h5>
+      <p class="text-muted small mb-0">
+        Automated attendance percentages, risk detection for students below the 75% threshold, CSV exports, and a transparent correction dispute workflow.
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

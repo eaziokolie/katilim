@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+
+{% block title %}Course Report: {{ course.code }} — AttendEase{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
+  <div>
+    <span class="badge bg-primary text-uppercase">{{ course.code }}</span>
+    <h2 class="fw-bold mb-1 d-inline-block ms-2">{{ course.name }} — Attendance Report</h2>
+    <div class="text-muted small">
+      Term: <strong>{{ course.term.name }}</strong> &bull; Instructor: <strong>{{ course.teacher.full_name }}</strong>
+    </div>
+  </div>
+  <div class="d-flex gap-2 no-print">
+    <a href="{{ url_for('reports.course_export_csv', course_id=course.id) }}" class="btn btn-success btn-sm">
+      <i class="bi bi-file-earmark-spreadsheet me-1"></i> Export to CSV
+    </a>
+    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print()">
+      <i class="bi bi-printer me-1"></i> Print Report
+    </button>
+  </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-md-3">
+    <div class="card p-3 border-0 bg-white">
+      <span class="text-muted small">Course Attendance Rate</span>
+      <h3 class="fw-bold mb-0 {{ 'text-danger' if overview.overall_rate < 75 else 'text-success' }}">
+        {{ overview.overall_rate }}%
+      </h3>
+      <span class="text-muted small">Calculated eligible attendance</span>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-md-3">
+    <div class="card p-3 border-0 bg-white">
+      <span class="text-muted small">Total Sessions</span>
+      <h3 class="fw-bold mb-0 text-dark">{{ overview.total_sessions }}</h3>
+      <span class="text-muted small">Lectures & labs</span>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-md-3">
+    <div class="card p-3 border-0 bg-white">
+      <span class="text-muted small">Enrolled Students</span>
+      <h3 class="fw-bold mb-0 text-dark">{{ overview.total_enrolled }}</h3>
+      <span class="text-muted small">Active roster</span>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-md-3">
+    <div class="card p-3 border-0 bg-white">
+      <span class="text-muted small">Students At Risk</span>
+      <h3 class="fw-bold mb-0 {{ 'text-danger' if overview.at_risk_students|length > 0 else 'text-muted' }}">
+        {{ overview.at_risk_students|length }}
+      </h3>
+      <span class="text-muted small">< 75% threshold</span>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Section -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="card p-4 h-100">
+      <h5 class="fw-bold mb-3"><i class="bi bi-pie-chart text-primary me-2"></i>Status Distribution</h5>
+      <div style="height: 280px; position: relative;">
+        <canvas id="statusChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card p-4 h-100">
+      <h5 class="fw-bold mb-3"><i class="bi bi-bar-chart text-success me-2"></i>Student Attendance Distribution</h5>
+      <div style="height: 280px; position: relative;">
+        <canvas id="rosterChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Student Roster Table -->
+<div class="card p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="fw-bold mb-0"><i class="bi bi-people text-primary me-2"></i>Individual Student Attendance Summary</h5>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Index No.</th>
+          <th>Student Name</th>
+          <th>Group</th>
+          <th>Present</th>
+          <th>Late</th>
+          <th>Absent</th>
+          <th>Excused</th>
+          <th>Attendance Rate</th>
+          <th>Status</th>
+          <th class="text-end no-print">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in overview.roster_stats %}
+          {% set st = item.stats %}
+          <tr class="{{ 'table-danger' if st.is_at_risk else '' }}">
+            <td><code>{{ item.index_number }}</code></td>
+            <td class="fw-bold">{{ item.full_name }}</td>
+            <td><span class="badge bg-light text-secondary border">{{ item.group_name }}</span></td>
+            <td><span class="badge badge-present">{{ st.present }}</span></td>
+            <td><span class="badge badge-late">{{ st.late }}</span></td>
+            <td><span class="badge badge-absent">{{ st.absent }}</span></td>
+            <td><span class="badge badge-excused">{{ st.excused }}</span></td>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <span class="fw-bold">{{ st.percentage }}%</span>
+                <div class="progress flex-grow-1" style="height: 6px; min-width: 60px;">
+                  <div class="progress-bar {{ 'progress-bar-risk' if st.is_at_risk else 'progress-bar-good' }}" 
+                       style="width: {{ st.percentage }}%;"></div>
+                </div>
+              </div>
+            </td>
+            <td>
+              {% if st.is_at_risk %}
+                <span class="badge bg-danger"><i class="bi bi-exclamation-triangle-fill me-1"></i> AT RISK</span>
+              {% else %}
+                <span class="badge bg-success-subtle text-success">Good</span>
+              {% endif %}
+            </td>
+            <td class="text-end no-print">
+              <a href="{{ url_for('reports.student_course_report', student_id=item.student_id, course_id=course.id) }}" class="btn btn-outline-secondary btn-sm" title="Detailed Student Sheet">
+                <i class="bi bi-file-earmark-person"></i>
+              </a>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="10" class="text-center py-4 text-muted">No students enrolled in this course.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  // 1. Status Donut Chart
+  const ctxStatus = document.getElementById('statusChart').getContext('2d');
+  new Chart(ctxStatus, {
+    type: 'doughnut',
+    data: {
+      labels: ['Present', 'Late', 'Absent', 'Excused'],
+      datasets: [{
+        data: [
+          {{ overview.breakdown.present }},
+          {{ overview.breakdown.late }},
+          {{ overview.breakdown.absent }},
+          {{ overview.breakdown.excused }}
+        ],
+        backgroundColor: ['#0e9f6e', '#d97706', '#e02424', '#3f83f8']
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom' }
+      }
+    }
+  });
+
+  // 2. Student Attendance Bar Chart
+  const ctxRoster = document.getElementById('rosterChart').getContext('2d');
+  const rosterLabels = [
+    {% for item in overview.roster_stats %}
+      "{{ item.full_name }}"{{ ',' if not loop.last else '' }}
+    {% endfor %}
+  ];
+  const rosterRates = [
+    {% for item in overview.roster_stats %}
+      {{ item.stats.percentage }}{{ ',' if not loop.last else '' }}
+    {% endfor %}
+  ];
+  const barColors = rosterRates.map(r => r < 75 ? '#e02424' : '#0e9f6e');
+
+  new Chart(ctxRoster, {
+    type: 'bar',
+    data: {
+      labels: rosterLabels,
+      datasets: [{
+        label: 'Attendance Rate (%)',
+        data: rosterRates,
+        backgroundColor: barColors,
+        borderRadius: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        y: {
+          min: 0,
+          max: 100,
+          ticks: { callback: v => v + '%' }
+        }
+      },
+      plugins: {
+        legend: { display: false }
+      }
+    }
+  });
+});
+</script>
+{% endblock %}
