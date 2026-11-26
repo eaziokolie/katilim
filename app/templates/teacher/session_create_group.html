@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}Create Attendance Session — KATILIM{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-3">
+  <div class="col-md-9 col-lg-7">
+    <div class="card border shadow-sm">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <div>
+          <i class="bi bi-plus-square me-2"></i>Create Attendance Session
+        </div>
+        <a href="{{ url_for('teacher.dashboard') }}" class="btn btn-outline-secondary btn-sm">&larr; Dashboard</a>
+      </div>
+      <div class="card-body p-4">
+        {% if assignments %}
+          <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="mb-3">
+              <label for="assignmentSelect" class="form-label fw-semibold small">Authorized Course, Year &amp; Group</label>
+              <select id="assignmentSelect" name="assignment_id" class="form-select" required>
+                <option value="">-- Select Course / Year / Group --</option>
+                {% for a in assignments %}
+                  <option value="{{ a.id }}" data-subject="{{ a.subject or '' }}">
+                    {{ a.course }} &mdash; Year {{ a.academic_year }} &mdash; {{ a.group_name }}{% if a.subject %} ({{ a.subject }}){% endif %}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label for="sessionSubject" class="form-label fw-semibold small">Subject</label>
+                <input id="sessionSubject" type="text" name="subject" class="form-control" placeholder="e.g. Database Systems, Web Development" required>
+              </div>
+              <div class="col-md-6">
+                <label for="sessionTitle" class="form-label fw-semibold small">Lesson Topic</label>
+                <input id="sessionTitle" type="text" name="title" class="form-control" placeholder="e.g. SQL Joins &amp; Indexing" required>
+              </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-4">
+                <label for="sessionDate" class="form-label fw-semibold small">Session Date</label>
+                <input id="sessionDate" type="date" name="session_date" class="form-control" value="{{ today or '' }}" required>
+              </div>
+              <div class="col-md-4">
+                <label for="startTime" class="form-label fw-semibold small">Start Time</label>
+                <input id="startTime" type="time" name="start_time" class="form-control" value="{{ default_start or '09:00' }}" required>
+              </div>
+              <div class="col-md-4">
+                <label for="endTime" class="form-label fw-semibold small">End Time</label>
+                <input id="endTime" type="time" name="end_time" class="form-control" value="{{ default_end or '23:59' }}" required>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="sessionRoom" class="form-label fw-semibold small">Classroom / Location</label>
+              <input id="sessionRoom" type="text" name="room" class="form-control" value="Lab 204">
+            </div>
+
+            <div class="mb-4 p-3 bg-light rounded border">
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="require_pin" value="1" id="requirePin" checked>
+                <label class="form-check-label fw-semibold small" for="requirePin">
+                  Require 4-digit Check-In Code
+                </label>
+              </div>
+              <div class="row g-2 align-items-center">
+                <div class="col-sm-5">
+                  <label for="checkinCodeInput" class="form-label small text-secondary mb-1">Custom 4-digit Code (optional)</label>
+                  <input id="checkinCodeInput" type="text" name="checkin_code" class="form-control form-control-sm" placeholder="Auto-generate" inputmode="numeric" pattern="\d{4}" maxlength="4" autocomplete="off">
+                </div>
+                <div class="col-sm-7">
+                  <div class="form-text mb-0">
+                    Leave blank to automatically generate a random 4-digit code for this session.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center gap-2">
+              <a href="{{ url_for('teacher.dashboard') }}" class="btn btn-outline-secondary btn-student-rect">Cancel</a>
+              <button type="submit" class="btn btn-primary btn-student-rect">
+                <i class="bi bi-broadcast me-1"></i> Publish Attendance
+              </button>
+            </div>
+          </form>
+        {% else %}
+          <div class="text-center py-4 text-secondary">
+            <i class="bi bi-info-circle fs-3 d-block mb-2 text-muted"></i>
+            <p class="mb-3">No courses or groups are assigned to your account yet. Contact your administrator.</p>
+            <a href="{{ url_for('teacher.dashboard') }}" class="btn btn-outline-secondary btn-student-rect">Back to Dashboard</a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const select = document.getElementById('assignmentSelect');
+  const subjectInput = document.getElementById('sessionSubject');
+  if (select && subjectInput) {
+    select.addEventListener('change', () => {
+      const opt = select.options[select.selectedIndex];
+      const assignedSubject = opt ? opt.getAttribute('data-subject') : '';
+      if (assignedSubject && !subjectInput.value.trim()) {
+        subjectInput.value = assignedSubject;
+      }
+    });
+  }
+});
+</script>
+{% endblock %}

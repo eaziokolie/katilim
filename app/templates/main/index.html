@@ -1,127 +1,13 @@
 {% extends "base.html" %}
-
-{% block title %}Electronic Attendance Register — WSB Merito University{% endblock %}
-
+{% block title %}KATILIM{% endblock %}
 {% block content %}
-<div class="row justify-content-center py-4">
-  <div class="col-lg-10">
-    
-    <!-- University Banner Header -->
-    <div class="card p-4 p-md-5 mb-4 border shadow-sm">
-      <div class="row align-items-center">
-        <div class="col-md-8">
-          <div class="text-uppercase text-secondary fw-semibold small mb-2">
-            WSB Merito University in Wrocław &bull; Faculty of Finance and Management
-          </div>
-          <h2 class="fw-bold text-dark mb-2">Electronic Attendance Management Portal</h2>
-          <p class="text-secondary mb-3">
-            Official platform for recording and managing course attendance. Instructors post active class sessions, students sign in and register presence with an automatic timestamp, and administration oversees records and reporting.
-          </p>
-          <div class="d-flex gap-2">
-            <a href="{{ url_for('auth.login') }}" class="btn btn-primary px-4 py-2">
-              <i class="bi bi-box-arrow-in-right me-2"></i> Sign In to Portal
-            </a>
-            <a href="{{ url_for('main.about') }}" class="btn btn-outline-secondary px-3 py-2">
-              <i class="bi bi-info-circle me-1"></i> System Information
-            </a>
-          </div>
-        </div>
-        <div class="col-md-4 mt-3 mt-md-0 text-center border-start ps-md-4">
-          <div class="text-muted small mb-1">Current Academic Term</div>
-          <h5 class="fw-bold text-dark mb-2">{{ current_term.name if current_term else 'Winter Term 2026/2027' }}</h5>
-          <div class="badge bg-light text-secondary border px-3 py-2">
-            {{ active_courses_count }} Active Courses in Catalog
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 3 Role Portals Grid -->
-    <div class="row g-3 mb-4">
-      <div class="col-md-4">
-        <div class="card h-100 p-4 border">
-          <div class="d-flex align-items-center gap-2 mb-2">
-            <i class="bi bi-person-check fs-4 text-primary"></i>
-            <h5 class="fw-bold mb-0">Student Portal</h5>
-          </div>
-          <p class="text-muted small mb-3">
-            Sign in, view active class sessions posted by your lecturer, and register your attendance with one click to record your presence and timestamp.
-          </p>
-          <a href="{{ url_for('auth.login') }}" class="btn btn-outline-primary btn-sm mt-auto">Student Sign In &rarr;</a>
-        </div>
-      </div>
-
-      <div class="col-md-4">
-        <div class="card h-100 p-4 border">
-          <div class="d-flex align-items-center gap-2 mb-2">
-            <i class="bi bi-journal-plus fs-4 text-primary"></i>
-            <h5 class="fw-bold mb-0">Teacher Portal</h5>
-          </div>
-          <p class="text-muted small mb-3">
-            Select your assigned course, post the attendance session for the class, and monitor live student check-ins with timestamps in real-time.
-          </p>
-          <a href="{{ url_for('auth.login') }}" class="btn btn-outline-primary btn-sm mt-auto">Teacher Access &rarr;</a>
-        </div>
-      </div>
-
-      <div class="col-md-4">
-        <div class="card h-100 p-4 border">
-          <div class="d-flex align-items-center gap-2 mb-2">
-            <i class="bi bi-shield-lock fs-4 text-primary"></i>
-            <h5 class="fw-bold mb-0">Administration</h5>
-          </div>
-          <p class="text-muted small mb-3">
-            Full administrative authority over courses, faculty assignments, student enrollments, institutional terms, and system audit logs.
-          </p>
-          <a href="{{ url_for('auth.login') }}" class="btn btn-outline-primary btn-sm mt-auto">Admin Access &rarr;</a>
-        </div>
-      </div>
-    </div>
-
-    <!-- Standard Evaluation Credentials Box -->
-    <div class="card border p-4">
-      <h6 class="fw-bold text-dark mb-2">System Demonstration & Evaluation Accounts</h6>
-      <p class="text-muted small mb-3">
-        Use these credentials to test role separation, attendance posting, student check-ins with timestamps, and admin controls:
-      </p>
-      <div class="table-responsive">
-        <table class="table table-sm table-bordered align-middle mb-0 small">
-          <thead class="table-light">
-            <tr>
-              <th>Role</th>
-              <th>Username</th>
-              <th>Password</th>
-              <th>Account Holder</th>
-              <th>Primary Role Function</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><span class="badge bg-secondary">Administrator</span></td>
-              <td><code>admin</code></td>
-              <td><code>Admin123!</code></td>
-              <td>Jan Kowalski</td>
-              <td>Manages everything: users, courses, terms, logs</td>
-            </tr>
-            <tr>
-              <td><span class="badge bg-secondary">Teacher</span></td>
-              <td><code>prof.nowak</code></td>
-              <td><code>Teacher123!</code></td>
-              <td>Piotr Nowak</td>
-              <td>Posts course sessions, views student presence timestamps</td>
-            </tr>
-            <tr>
-              <td><span class="badge bg-secondary">Student</span></td>
-              <td><code>student1</code></td>
-              <td><code>Student123!</code></td>
-              <td>Michał Wiśniewski (Index: 54321)</td>
-              <td>Signs in and marks presence with automatic timestamp</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-  </div>
+<div class="landing-container">
 </div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .landing-container { min-height: 60vh; display: flex; align-items: center; justify-content: center; padding: 2rem 1rem; }
+  .landing-title { font-size: 2rem; font-weight: 700; color: #163A63; text-align: center; margin: 0; }
+</style>
 {% endblock %}

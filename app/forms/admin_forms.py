@@ -2,6 +2,7 @@ from flask_wtf import FlaskForm
 from wtforms import StringField, PasswordField, SelectField, BooleanField, TextAreaField, DateField, SubmitField
 from wtforms.validators import DataRequired, Email, Length, Optional, ValidationError
 from app.models.user import User, UserRole
+from app.services.academic_constants import STANDARD_COURSES, STANDARD_YEARS, STANDARD_GROUPS
 
 
 class UserCreateForm(FlaskForm):
@@ -15,7 +16,9 @@ class UserCreateForm(FlaskForm):
         (UserRole.ADMIN.value, 'Administrator')
     ], validators=[DataRequired()])
     student_index_number = StringField('Student Index Number (if Student)', validators=[Optional(), Length(max=32)])
-    group_name = StringField('Group / Class (if Student)', validators=[Optional(), Length(max=50)])
+    course = SelectField('Course (if Student)', choices=[('', '-- None --')] + [(c, c) for c in STANDARD_COURSES], validators=[Optional()])
+    academic_year = SelectField('Academic Year (if Student)', choices=[('', '-- None --')] + [(f'Year {y}', f'Year {y}') for y in STANDARD_YEARS], validators=[Optional()])
+    group_name = SelectField('Group (if Student)', choices=[('', '-- None --')] + [(g, g) for g in STANDARD_GROUPS], validators=[Optional()])
     password = PasswordField('Initial Password', validators=[DataRequired(), Length(min=6)])
     is_active = BooleanField('Active Account', default=True)
     submit = SubmitField('Create User')
@@ -40,7 +43,9 @@ class UserEditForm(FlaskForm):
         (UserRole.ADMIN.value, 'Administrator')
     ], validators=[DataRequired()])
     student_index_number = StringField('Student Index Number (if Student)', validators=[Optional(), Length(max=32)])
-    group_name = StringField('Group / Class (if Student)', validators=[Optional(), Length(max=50)])
+    course = SelectField('Course (if Student)', choices=[('', '-- None --')] + [(c, c) for c in STANDARD_COURSES], validators=[Optional()])
+    academic_year = SelectField('Academic Year (if Student)', choices=[('', '-- None --')] + [(f'Year {y}', f'Year {y}') for y in STANDARD_YEARS], validators=[Optional()])
+    group_name = SelectField('Group (if Student)', choices=[('', '-- None --')] + [(g, g) for g in STANDARD_GROUPS], validators=[Optional()])
     new_password = PasswordField('New Password (leave blank to keep current)', validators=[Optional(), Length(min=6)])
     is_active = BooleanField('Active Account')
     submit = SubmitField('Save Changes')

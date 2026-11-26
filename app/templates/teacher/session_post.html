@@ -13,23 +13,49 @@
       </div>
       <div class="card-body p-4">
         <form method="POST">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          {{ form.hidden_tag() }}
 
           <div class="mb-3">
-            <label class="form-label fw-semibold">Class Topic / Lecture Title</label>
-            <input type="text" name="title" class="form-control" placeholder="e.g. Lecture 04: Software Architecture & Relational Databases" required>
-            <div class="form-text">Students will see this topic on their attendance dashboard.</div>
+            <label class="form-label fw-semibold">{{ form.title.label.text }}</label>
+            {{ form.title(class="form-control" + (" is-invalid" if form.title.errors else ""), placeholder="e.g. Lecture 04: Software Architecture") }}
+            {% for error in form.title.errors %}
+              <div class="invalid-feedback">{{ error }}</div>
+            {% endfor %}
           </div>
 
           <div class="row g-3 mb-3">
-            <div class="col-md-6">
-              <label class="form-label fw-semibold">Classroom / Location</label>
-              <input type="text" name="room" class="form-control" value="Lab 204">
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">{{ form.session_date.label.text }}</label>
+              {{ form.session_date(class="form-control" + (" is-invalid" if form.session_date.errors else "")) }}
+              {% for error in form.session_date.errors %}
+                <div class="invalid-feedback">{{ error }}</div>
+              {% endfor %}
             </div>
-            <div class="col-md-6">
-              <label class="form-label fw-semibold">Session Date</label>
-              <input type="text" class="form-control" value="{{ today.strftime('%Y-%m-%d') }}" readonly disabled>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">{{ form.start_time.label.text }}</label>
+              {{ form.start_time(class="form-control" + (" is-invalid" if form.start_time.errors else "")) }}
+              {% for error in form.start_time.errors %}
+                <div class="invalid-feedback">{{ error }}</div>
+              {% endfor %}
             </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">{{ form.end_time.label.text }}</label>
+              {{ form.end_time(class="form-control" + (" is-invalid" if form.end_time.errors else "")) }}
+              {% for error in form.end_time.errors %}
+                <div class="invalid-feedback">{{ error }}</div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">{{ form.room.label.text }}</label>
+            {{ form.room(class="form-control" + (" is-invalid" if form.room.errors else ""), placeholder="Lab 204") }}
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">{{ form.late_threshold_minutes.label.text }}</label>
+            {{ form.late_threshold_minutes(class="form-control" + (" is-invalid" if form.late_threshold_minutes.errors else "")) }}
+            <div class="form-text">Minutes after start time before a check-in is auto-flagged as Late.</div>
           </div>
 
           <div class="mb-4 p-3 bg-light rounded border">
@@ -40,7 +66,7 @@
               </label>
             </div>
             <div class="small text-muted mt-1">
-              Generates a random 4-digit code (e.g. <code>4821</code>) to write on the whiteboard or display on the screen so only students physically present in the room can mark attendance.
+              Generates a random 4-digit code to display on screen so only students physically present can mark attendance.
             </div>
           </div>
 

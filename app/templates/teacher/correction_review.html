@@ -1,65 +1,64 @@
 {% extends "base.html" %}
 
-{% block title %}Review Correction Request #{{ req.id }} — AttendEase{% endblock %}
+{% block title %}Review Correction Request #{{ req.id }} — KATILIM{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
+<div class="row justify-content-center py-3">
   <div class="col-lg-7">
-    <div class="card p-4 p-md-5">
-      <div class="d-flex align-items-center justify-content-between mb-4">
-        <div>
-          <h3 class="fw-bold mb-1">Review Attendance Correction</h3>
-          <p class="text-muted small mb-0">Case #{{ req.id }} &bull; Submitted {{ req.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
-        </div>
+    <div class="card border shadow-sm">
+      <div class="card-header d-flex align-items-center justify-content-between">
+        <span><i class="bi bi-shield-check me-2"></i>Review Correction Request #{{ req.id }}</span>
         <a href="{{ url_for('teacher.corrections_list') }}" class="btn btn-outline-secondary btn-sm">&larr; Back to Requests</a>
       </div>
+      <div class="card-body p-4">
+        <div class="text-secondary small mb-3">
+          Submitted {{ req.created_at.strftime('%Y-%m-%d %H:%M') }}
+        </div>
 
-      <div class="bg-light p-4 rounded mb-4">
-        <h6 class="fw-bold text-dark border-bottom pb-2 mb-3">Dispute Case Information</h6>
-        <div class="row g-2 small mb-3">
-          <div class="col-6"><span class="text-muted">Student:</span> <strong>{{ req.student_profile.user.full_name }}</strong></div>
-          <div class="col-6"><span class="text-muted">Index No.:</span> <code>{{ req.student_profile.student_index_number }}</code></div>
-          <div class="col-6"><span class="text-muted">Course:</span> <strong>{{ req.record.session.course.code }}</strong></div>
-          <div class="col-6"><span class="text-muted">Session Date:</span> {{ req.record.session.session_date.strftime('%Y-%m-%d') }}</div>
-          <div class="col-12 mt-2">
-            <span class="text-muted">Session:</span> {{ req.record.session.title }}
+        <div class="bg-light p-3 rounded border mb-4">
+          <div class="row g-2 small mb-3">
+            <div class="col-sm-6"><span class="text-secondary">Student:</span> <strong class="text-dark">{{ req.student_profile.user.full_name }}</strong></div>
+            <div class="col-sm-6"><span class="text-secondary">Index No.:</span> <code>{{ req.student_profile.student_index_number }}</code></div>
+            <div class="col-sm-6"><span class="text-secondary">Course:</span> <strong class="text-dark">{{ req.record.session.course.code }}</strong></div>
+            <div class="col-sm-6"><span class="text-secondary">Session Date:</span> {{ req.record.session.session_date.strftime('%Y-%m-%d') }}</div>
+            <div class="col-12"><span class="text-secondary">Session:</span> {{ req.record.session.title }}</div>
+          </div>
+
+          <div class="p-3 bg-white border rounded">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="text-secondary small">Current Status:</span>
+              <span class="status-pill badge-{{ req.record.status }} text-uppercase">{{ req.record.status }}</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <span class="text-secondary small">Requested Status:</span>
+              <span class="status-pill badge-{{ req.requested_status }} text-uppercase">{{ req.requested_status }}</span>
+            </div>
+            <div class="fw-semibold small text-secondary mb-1">Student Reason:</div>
+            <p class="mb-0 small text-dark fst-italic">"{{ req.reason }}"</p>
           </div>
         </div>
 
-        <div class="p-3 bg-white border rounded">
-          <div class="d-flex justify-content-between align-items-center mb-2">
-            <span class="text-muted small">Current Recorded Status:</span>
-            <span class="badge badge-{{ req.record.status }} text-uppercase">{{ req.record.status }}</span>
+        <form method="POST">
+          {{ form.hidden_tag() }}
+
+          <div class="mb-3">
+            {{ form.decision.label(class="form-label fw-semibold small") }}
+            {{ form.decision(class="form-select" + (" is-invalid" if form.decision.errors else "")) }}
+            {% for error in form.decision.errors %}
+              <div class="invalid-feedback">{{ error }}</div>
+            {% endfor %}
           </div>
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <span class="text-muted small">Requested Status:</span>
-            <span class="badge badge-{{ req.requested_status }} text-uppercase">{{ req.requested_status }}</span>
+
+          <div class="mb-4">
+            {{ form.review_comment.label(class="form-label fw-semibold small") }}
+            {{ form.review_comment(class="form-control", rows=3, placeholder="Explain your decision...") }}
           </div>
-          <label class="fw-semibold small text-muted d-block">Student Reason & Justification:</label>
-          <p class="mb-0 small text-dark fst-italic">"{{ req.reason }}"</p>
-        </div>
+
+          <button type="submit" class="btn btn-primary btn-student-rect">
+            <i class="bi bi-shield-check me-1"></i> Submit Official Decision
+          </button>
+        </form>
       </div>
-
-      <form method="POST">
-        {{ form.hidden_tag() }}
-
-        <div class="mb-3">
-          {{ form.decision.label(class="form-label fw-semibold") }}
-          {{ form.decision(class="form-select" + (" is-invalid" if form.decision.errors else "")) }}
-          {% for error in form.decision.errors %}
-            <div class="invalid-feedback">{{ error }}</div>
-          {% endfor %}
-        </div>
-
-        <div class="mb-4">
-          {{ form.review_comment.label(class="form-label fw-semibold") }}
-          {{ form.review_comment(class="form-control", rows=3, placeholder="Explain your decision (e.g. 'Absence excused based on verified medical documentation')...") }}
-        </div>
-
-        <button type="submit" class="btn btn-primary px-4 py-2">
-          <i class="bi bi-shield-check me-1"></i> Submit Official Decision
-        </button>
-      </form>
     </div>
   </div>
 </div>

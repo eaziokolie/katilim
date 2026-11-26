@@ -1,5 +1,5 @@
 from app.models.user import User, UserRole
-from app.models.academic import AcademicTerm, StudentProfile, Course, Enrollment
+from app.models.academic import AcademicTerm, StudentProfile, Course, Enrollment, TeacherGroupAssignment
 from app.models.attendance import (
     AttendanceSession,
     AttendanceRecord,
@@ -17,6 +17,7 @@ __all__ = [
     'StudentProfile',
     'Course',
     'Enrollment',
+    'TeacherGroupAssignment',
     'AttendanceSession',
     'AttendanceRecord',
     'CorrectionRequest',

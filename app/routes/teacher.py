@@ -3,11 +3,17 @@ from datetime import datetime, timezone, date, time
 from flask import Blueprint, render_template, redirect, url_for, flash, request, abort
 from flask_login import login_required, current_user
 from app.ext import db
-from app.models.academic import Course, StudentProfile, Enrollment
+from app.models.academic import Course, StudentProfile, Enrollment, AcademicTerm
 from app.models.attendance import AttendanceSession, AttendanceRecord, CorrectionRequest, AttendanceStatus, SessionStatus, CorrectionStatus
-from app.forms.attendance_forms import AttendanceSessionForm, AttendanceRecordEditForm, CorrectionReviewForm
+from app.forms.attendance_forms import AttendanceSessionForm, AttendanceRecordEditForm, CorrectionReviewForm, PinCheckinForm
 from app.routes.auth_decorators import teacher_required
-from app.services.attendance_service import populate_session_records, calculate_course_overview
+from app.services.attendance_service import (
+    populate_session_records,
+    calculate_course_overview,
+    mark_late_if_applicable,
+    teacher_can_access_course,
+    teacher_can_access_session,
+)
 from app.services.audit_service import log_action
 
 teacher_bp = Blueprint('teacher', __name__, url_prefix='/teacher')
@@ -22,74 +28,172 @@ def require_teacher():
 
 def verify_teacher_course_access(course: Course):
     """Teachers cannot access courses not assigned to them (unless Admin)."""
-    if not current_user.is_admin and course.teacher_id != current_user.id:
+    if not teacher_can_access_course(current_user, course):
+        abort(403)
+
+
+def verify_teacher_session_access(session: AttendanceSession):
+    """Teachers cannot access sessions they are not authorized to teach (unless Admin)."""
+    if not teacher_can_access_session(current_user, session):
         abort(403)
 
 
 @teacher_bp.route('/dashboard')
 def dashboard():
-    courses = Course.query.filter_by(teacher_id=current_user.id, is_active=True).all() if not current_user.is_admin else Course.query.filter_by(is_active=True).all()
+    from app.models.academic import TeacherGroupAssignment
+
+    if current_user.is_admin:
+        assignments = []
+        courses = Course.query.filter_by(is_active=True).all()
+    else:
+        assignments = TeacherGroupAssignment.query.filter_by(teacher_id=current_user.id).all()
+        assigned_course_names = list({a.course for a in assignments})
+        courses = Course.query.filter(
+            Course.is_active == True,
+            db.or_(
+                Course.teacher_id == current_user.id,
+                Course.name.in_(assigned_course_names) if assigned_course_names else db.false()
+            )
+        ).all()
+
     course_ids = [c.id for c in courses]
 
-    # Active / currently open sessions posted by this teacher
-    active_sessions = AttendanceSession.query.filter(
-        AttendanceSession.course_id.in_(course_ids),
-        AttendanceSession.is_active == True
-    ).order_by(AttendanceSession.created_at.desc()).all() if course_ids else []
+    # Active / currently open sessions accessible by this teacher
+    candidate_active = AttendanceSession.query.filter(
+        AttendanceSession.is_active == True,
+        db.or_(
+            AttendanceSession.teacher_id == current_user.id,
+            AttendanceSession.course_id.in_(course_ids) if course_ids else db.false()
+        )
+    ).order_by(AttendanceSession.created_at.desc()).all()
+    active_sessions = [s for s in candidate_active if teacher_can_access_session(current_user, s)]
 
-    recent_sessions = AttendanceSession.query.filter(
-        AttendanceSession.course_id.in_(course_ids)
-    ).order_by(AttendanceSession.session_date.desc(), AttendanceSession.created_at.desc()).limit(10).all() if course_ids else []
+    candidate_recent = AttendanceSession.query.filter(
+        db.or_(
+            AttendanceSession.teacher_id == current_user.id,
+            AttendanceSession.course_id.in_(course_ids) if course_ids else db.false()
+        )
+    ).order_by(AttendanceSession.session_date.desc(), AttendanceSession.created_at.desc()).limit(20).all()
+    recent_sessions = [s for s in candidate_recent if teacher_can_access_session(current_user, s)][:10]
 
     return render_template('teacher/dashboard.html',
                            courses=courses,
                            active_sessions=active_sessions,
-                           recent_sessions=recent_sessions)
+                           recent_sessions=recent_sessions,
+                           assignments=assignments)
 
 
-@teacher_bp.route('/courses/<int:course_id>/sessions/new', methods=['GET', 'POST'])
-def session_create(course_id):
-    course = db.get_or_404(Course, course_id)
-    verify_teacher_course_access(course)
+@teacher_bp.route('/sessions/create', methods=['GET', 'POST'])
+def session_create_from_group():
+    from app.models.academic import TeacherGroupAssignment
+
+    if current_user.is_admin:
+        assignments = TeacherGroupAssignment.query.order_by(
+            TeacherGroupAssignment.course, TeacherGroupAssignment.academic_year, TeacherGroupAssignment.group_name
+        ).all()
+    else:
+        assignments = TeacherGroupAssignment.query.filter_by(teacher_id=current_user.id).order_by(
+            TeacherGroupAssignment.course, TeacherGroupAssignment.academic_year, TeacherGroupAssignment.group_name
+        ).all()
 
     if request.method == 'POST':
-        title = request.form.get('title', '').strip() or f"Class Session - {date.today().strftime('%Y-%m-%d')}"
+        assignment_id = request.form.get('assignment_id', type=int)
+        subject = request.form.get('subject', '').strip()
+        title = request.form.get('title', '').strip()
         room = request.form.get('room', '').strip() or 'Room 204'
         require_pin = request.form.get('require_pin') == '1'
-        pin_code = str(random.randint(1000, 9999)) if require_pin else None
+        custom_pin = request.form.get('checkin_code', '').strip()
 
-        now = datetime.now()
+        if require_pin:
+            if custom_pin:
+                if not (custom_pin.isdigit() and len(custom_pin) == 4):
+                    flash('Attendance code must be a 4-digit number.', 'danger')
+                    return redirect(url_for('teacher.session_create_from_group'))
+                pin_code = custom_pin
+            else:
+                pin_code = str(random.randint(1000, 9999))
+        else:
+            pin_code = None
+
+        raw_date = request.form.get('session_date', '').strip()
+        raw_start = request.form.get('start_time', '').strip()
+        raw_end = request.form.get('end_time', '').strip()
+        try:
+            sess_date = datetime.strptime(raw_date, '%Y-%m-%d').date() if raw_date else date.today()
+            sess_start = datetime.strptime(raw_start, '%H:%M').time() if raw_start else datetime.now().time().replace(second=0, microsecond=0)
+            sess_end = datetime.strptime(raw_end, '%H:%M').time() if raw_end else time(23, 59)
+        except ValueError:
+            flash('Invalid date or time format.', 'danger')
+            return redirect(url_for('teacher.session_create_from_group'))
+
+        if not assignment_id:
+            flash('Please select an assigned group.', 'danger')
+            return redirect(url_for('teacher.session_create_from_group'))
+
+        assignment = db.get_or_404(TeacherGroupAssignment, assignment_id)
+        if not current_user.is_admin and assignment.teacher_id != current_user.id:
+            abort(403)
+
+        if not subject:
+            subject = assignment.subject or assignment.course
+        if not title:
+            title = f"{subject} - {assignment.group_name}"
+
+        # Find or create a course for this assignment (shared across teachers)
+        course_code = assignment.course[:10].upper().replace(' ', '')
+        course = Course.query.filter(
+            (Course.name == assignment.course) | (Course.code == course_code)
+        ).first()
+        if not course:
+            term = AcademicTerm.query.filter_by(is_current=True).first() or AcademicTerm.query.first()
+            course = Course(
+                code=course_code,
+                name=assignment.course,
+                term_id=term.id if term else 1,
+                teacher_id=None
+            )
+            db.session.add(course)
+            db.session.flush()
+
         session = AttendanceSession(
             course_id=course.id,
             teacher_id=current_user.id,
+            academic_year=assignment.academic_year,
+            group_name=assignment.group_name,
+            subject=subject,
             title=title,
-            session_date=date.today(),
-            start_time=now.time(),
-            end_time=time(23, 59),
+            session_date=sess_date,
+            start_time=sess_start,
+            end_time=sess_end,
             room=room,
             is_active=True,
             checkin_code=pin_code,
-            status=SessionStatus.COMPLETED.value
+            status=SessionStatus.SCHEDULED.value
         )
         db.session.add(session)
         db.session.commit()
 
-        # Load enrolled students into session register as absent initially
+        # Populate roster strictly for course + academic_year + group_name
         count = populate_session_records(session, default_status=AttendanceStatus.ABSENT.value)
 
         log_action('POST_ATTENDANCE_SESSION', target_type='AttendanceSession', target_id=session.id,
-                   details=f"Teacher {current_user.username} posted attendance session '{session.title}' for {course.code}.")
-
-        flash(f"Attendance session posted! {count} students loaded. Students can now sign in and mark present.", 'success')
+                   details=f"Teacher {current_user.username} posted attendance session '{session.title}' ({subject}) for {assignment.course} Year {assignment.academic_year} {assignment.group_name}.")
+        flash(f"Attendance session posted! {count} students loaded.", 'success')
         return redirect(url_for('teacher.session_take', session_id=session.id))
 
-    return render_template('teacher/session_post.html', course=course, today=date.today())
+    return render_template(
+        'teacher/session_create_group.html',
+        assignments=assignments,
+        today=date.today().strftime('%Y-%m-%d'),
+        default_start=datetime.now().strftime('%H:%M'),
+        default_end='23:59'
+    )
 
 
 @teacher_bp.route('/sessions/<int:session_id>/toggle-active', methods=['POST'])
 def session_toggle_active(session_id):
     session = db.get_or_404(AttendanceSession, session_id)
-    verify_teacher_course_access(session.course)
+    verify_teacher_session_access(session)
 
     session.is_active = not session.is_active
     db.session.commit()
@@ -101,7 +205,7 @@ def session_toggle_active(session_id):
 @teacher_bp.route('/sessions/<int:session_id>/take', methods=['GET', 'POST'])
 def session_take(session_id):
     session = db.get_or_404(AttendanceSession, session_id)
-    verify_teacher_course_access(session.course)
+    verify_teacher_session_access(session)
 
     # Ensure all enrolled students are in the session
     populate_session_records(session, default_status=AttendanceStatus.ABSENT.value)
@@ -116,11 +220,19 @@ def session_take(session_id):
             if status_key in request.form:
                 new_status = request.form[status_key]
                 if new_status in [s.value for s in AttendanceStatus]:
-                    if record.status != new_status and new_status == AttendanceStatus.PRESENT.value and not record.checkin_timestamp:
-                        record.checkin_timestamp = datetime.now()
+                    if record.status != new_status:
+                        if new_status == AttendanceStatus.PRESENT.value:
+                            if record.check_type != 'self_checked':
+                                record.check_type = 'teacher_checked'
+                                record.checkin_timestamp = datetime.now()
+                                record.remarks = "Signed by teacher"
+                        elif new_status == AttendanceStatus.ABSENT.value:
+                            record.check_type = 'none'
+                            record.checkin_timestamp = None
+                            record.remarks = "Marked absent by teacher"
                     record.status = new_status
 
-            if remarks_key in request.form:
+            if remarks_key in request.form and request.form[remarks_key].strip():
                 record.remarks = request.form[remarks_key].strip()
 
             record.marked_by_user_id = current_user.id
@@ -146,7 +258,10 @@ def course_detail(course_id):
     verify_teacher_course_access(course)
 
     overview = calculate_course_overview(course_id)
-    sessions = AttendanceSession.query.filter_by(course_id=course_id).order_by(AttendanceSession.session_date.desc()).all()
+    sess_query = AttendanceSession.query.filter_by(course_id=course_id)
+    if not current_user.is_admin and course.teacher_id != current_user.id:
+        sess_query = sess_query.filter_by(teacher_id=current_user.id)
+    sessions = sess_query.order_by(AttendanceSession.session_date.desc()).all()
 
     return render_template('teacher/course_detail.html',
                            course=course,
@@ -157,7 +272,7 @@ def course_detail(course_id):
 @teacher_bp.route('/records/<int:record_id>/edit', methods=['GET', 'POST'])
 def record_edit(record_id):
     record = db.get_or_404(AttendanceRecord, record_id)
-    verify_teacher_course_access(record.session.course)
+    verify_teacher_session_access(record.session)
 
     form = AttendanceRecordEditForm(obj=record)
     if form.validate_on_submit():
@@ -178,12 +293,23 @@ def record_edit(record_id):
 
 @teacher_bp.route('/corrections')
 def corrections_list():
-    courses = Course.query.filter_by(teacher_id=current_user.id).all() if not current_user.is_admin else Course.query.all()
+    from app.models.academic import TeacherGroupAssignment
+    if current_user.is_admin:
+        courses = Course.query.all()
+    else:
+        assigned_names = [a.course for a in TeacherGroupAssignment.query.filter_by(teacher_id=current_user.id).all()]
+        courses = Course.query.filter(
+            db.or_(
+                Course.teacher_id == current_user.id,
+                Course.name.in_(assigned_names) if assigned_names else db.false()
+            )
+        ).all()
     course_ids = [c.id for c in courses]
 
     requests = db.session.query(CorrectionRequest).join(AttendanceRecord).join(AttendanceSession).filter(
         AttendanceSession.course_id.in_(course_ids)
     ).order_by(CorrectionRequest.created_at.desc()).all() if course_ids else []
+    requests = [r for r in requests if teacher_can_access_session(current_user, r.record.session)]
 
     return render_template('teacher/corrections_list.html', requests=requests)
 
@@ -191,7 +317,7 @@ def corrections_list():
 @teacher_bp.route('/corrections/<int:req_id>/review', methods=['GET', 'POST'])
 def correction_review(req_id):
     req = db.get_or_404(CorrectionRequest, req_id)
-    verify_teacher_course_access(req.record.session.course)
+    verify_teacher_session_access(req.record.session)
 
     form = CorrectionReviewForm()
     if form.validate_on_submit():

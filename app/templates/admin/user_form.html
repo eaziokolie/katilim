@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ title }} — AttendEase{% endblock %}
+{% block title %}{{ title }} — KATILIM{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
@@ -69,21 +69,35 @@
             {% endif %}
           </div>
 
-          <!-- Student specific fields -->
-          <div class="col-md-6 student-field">
-            {{ form.student_index_number.label(class="form-label fw-semibold") }}
-            {{ form.student_index_number(class="form-control" + (" is-invalid" if form.student_index_number.errors else ""), placeholder="e.g. 54321") }}
-            {% for error in form.student_index_number.errors %}
-              <div class="invalid-feedback">{{ error }}</div>
-            {% endfor %}
-          </div>
-          <div class="col-md-6 student-field">
-            {{ form.group_name.label(class="form-label fw-semibold") }}
-            {{ form.group_name(class="form-control" + (" is-invalid" if form.group_name.errors else ""), placeholder="e.g. INF-WI-01") }}
-            {% for error in form.group_name.errors %}
-              <div class="invalid-feedback">{{ error }}</div>
-            {% endfor %}
-          </div>
+           <!-- Student specific fields -->
+           <div class="col-md-6 student-field">
+             {{ form.student_index_number.label(class="form-label fw-semibold") }}
+             {{ form.student_index_number(class="form-control" + (" is-invalid" if form.student_index_number.errors else ""), placeholder="e.g. 54321") }}
+             {% for error in form.student_index_number.errors %}
+               <div class="invalid-feedback">{{ error }}</div>
+             {% endfor %}
+           </div>
+           <div class="col-md-6 student-field">
+             {{ form.course.label(class="form-label fw-semibold") }}
+             {{ form.course(class="form-select" + (" is-invalid" if form.course.errors else "")) }}
+             {% for error in form.course.errors %}
+               <div class="invalid-feedback">{{ error }}</div>
+             {% endfor %}
+           </div>
+           <div class="col-md-6 student-field">
+             {{ form.academic_year.label(class="form-label fw-semibold") }}
+             {{ form.academic_year(class="form-select" + (" is-invalid" if form.academic_year.errors else "")) }}
+             {% for error in form.academic_year.errors %}
+               <div class="invalid-feedback">{{ error }}</div>
+             {% endfor %}
+           </div>
+           <div class="col-md-6 student-field">
+             {{ form.group_name.label(class="form-label fw-semibold") }}
+             {{ form.group_name(class="form-select" + (" is-invalid" if form.group_name.errors else "")) }}
+             {% for error in form.group_name.errors %}
+               <div class="invalid-feedback">{{ error }}</div>
+             {% endfor %}
+           </div>
 
           <div class="col-12">
             <div class="form-check mt-2">

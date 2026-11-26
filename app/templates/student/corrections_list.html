@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}My Correction Requests — AttendEase{% endblock %}
+{% block title %}My Correction Requests — KATILIM{% endblock %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
@@ -29,23 +29,23 @@
           <tr>
             <td class="text-nowrap text-muted small">{{ req.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
             <td>
-              <span class="badge bg-primary text-uppercase">{{ req.record.session.course.code }}</span>
+              <span class="badge-code text-uppercase">{{ req.record.session.course.code }}</span>
               <div class="fw-semibold small">{{ req.record.session.title }}</div>
               <small class="text-muted">{{ req.record.session.session_date.strftime('%Y-%m-%d') }}</small>
             </td>
             <td>
-              <span class="badge badge-{{ req.record.status }}">{{ req.record.status }}</span>
+              <span class="status-pill badge-{{ req.record.status }}">{{ req.record.status }}</span>
               <i class="bi bi-arrow-right mx-1 text-muted"></i>
-              <span class="badge badge-{{ req.requested_status }}">{{ req.requested_status }}</span>
+              <span class="status-pill badge-{{ req.requested_status }}">{{ req.requested_status }}</span>
             </td>
             <td class="small" style="max-width: 250px;">{{ req.reason }}</td>
             <td>
               {% if req.status == 'pending' %}
-                <span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split me-1"></i> Under Review</span>
+                <span class="status-pill badge-late"><i class="bi bi-hourglass-split"></i> Under Review</span>
               {% elif req.status == 'approved' %}
-                <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i> Approved</span>
+                <span class="status-pill badge-present"><i class="bi bi-check-circle"></i> Approved</span>
               {% else %}
-                <span class="badge bg-danger"><i class="bi bi-x-circle me-1"></i> Rejected</span>
+                <span class="status-pill badge-absent"><i class="bi bi-x-circle"></i> Rejected</span>
               {% endif %}
             </td>
             <td class="small text-muted">

@@ -28,9 +28,12 @@ class AttendanceSession(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     course_id = db.Column(db.Integer, db.ForeignKey('courses.id'), nullable=False)
     teacher_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    academic_year = db.Column(db.Integer, nullable=True)
+    group_name = db.Column(db.String(50), nullable=True)
     session_date = db.Column(db.Date, nullable=False, index=True)
     start_time = db.Column(db.Time, nullable=False)
     end_time = db.Column(db.Time, nullable=False)
+    subject = db.Column(db.String(150), nullable=True)
     title = db.Column(db.String(150), nullable=False)  # e.g. "Lecture 04: Relational Databases"
     room = db.Column(db.String(50), nullable=True, default='Lab 204')
     status = db.Column(db.String(20), default=SessionStatus.COMPLETED.value, nullable=False)
@@ -76,6 +79,7 @@ class AttendanceRecord(db.Model):
     session_id = db.Column(db.Integer, db.ForeignKey('attendance_sessions.id'), nullable=False)
     student_id = db.Column(db.Integer, db.ForeignKey('student_profiles.id'), nullable=False)
     status = db.Column(db.String(20), default=AttendanceStatus.ABSENT.value, nullable=False, index=True)
+    check_type = db.Column(db.String(30), default='none', nullable=True)  # 'self_checked', 'teacher_checked', 'none'
     checkin_timestamp = db.Column(db.DateTime, nullable=True)
     arrival_time = db.Column(db.Time, nullable=True)
     remarks = db.Column(db.String(255), nullable=True)
@@ -90,6 +94,18 @@ class AttendanceRecord(db.Model):
 
     # Relationships
     corrections = db.relationship('CorrectionRequest', backref='record', lazy='dynamic', cascade='all, delete-orphan')
+
+    @property
+    def check_label(self) -> str:
+        if self.status == AttendanceStatus.PRESENT.value:
+            if self.check_type == 'self_checked' or (self.student_profile and self.marked_by_user_id == self.student_profile.user_id):
+                return 'Self-Checked'
+            return 'Checked by Teacher'
+        elif self.status == AttendanceStatus.LATE.value:
+            return 'Late'
+        elif self.status == AttendanceStatus.EXCUSED.value:
+            return 'Excused'
+        return 'Absent'
 
     def __repr__(self) -> str:
         return f"<AttendanceRecord Session:{self.session_id} Student:{self.student_id} Status:{self.status}>"

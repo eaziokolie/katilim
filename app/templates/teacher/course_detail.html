@@ -1,106 +1,137 @@
 {% extends "base.html" %}
 
-{% block title %}{{ course.code }} — {{ course.name }} — AttendEase{% endblock %}
+{% block title %}{{ course.code }} — {{ course.name }} — KATILIM{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-  <div>
-    <span class="badge bg-primary text-uppercase">{{ course.code }}</span>
-    <h2 class="fw-bold mb-1 d-inline-block ms-2">{{ course.name }}</h2>
-    <p class="text-muted small mb-0">Term: <strong>{{ course.term.name }}</strong> | Instructor: <strong>{{ course.teacher.full_name }}</strong></p>
-  </div>
-  <div class="d-flex gap-2">
-    <a href="{{ url_for('teacher.session_create', course_id=course.id) }}" class="btn btn-primary btn-sm">
-      <i class="bi bi-plus-circle me-1"></i> New Attendance Session
-    </a>
-    <a href="{{ url_for('reports.course_report', course_id=course.id) }}" class="btn btn-outline-info btn-sm">
-      <i class="bi bi-bar-chart-fill me-1"></i> Detailed Analytics & CSV
-    </a>
-  </div>
-</div>
+<div class="student-portal">
 
-<!-- Course Attendance Overview Banner -->
-<div class="row g-3 mb-4">
-  <div class="col-md-3">
-    <div class="card p-3 border-0 bg-white">
-      <span class="text-muted small">Course Attendance Rate</span>
-      <h3 class="fw-bold mb-0 {{ 'text-danger' if overview.overall_rate < 75 else 'text-success' }}">
-        {{ overview.overall_rate }}%
-      </h3>
-      <div class="progress mt-2" style="height: 6px;">
-        <div class="progress-bar {{ 'progress-bar-risk' if overview.overall_rate < 75 else 'progress-bar-good' }}" 
-             style="width: {{ overview.overall_rate }}%;"></div>
+  <!-- Course Header -->
+  <section class="student-welcome-banner mb-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+      <div>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+          <span class="badge bg-secondary font-monospace">{{ course.code }}</span>
+          <span class="text-uppercase small fw-semibold text-primary" style="letter-spacing: 0.05em;">
+            Course Overview
+          </span>
+        </div>
+        <h1 class="h4 fw-bold text-dark mb-2">{{ course.name }}</h1>
+        <div class="student-meta-list">
+          <span class="student-meta-item">
+            <i class="bi bi-calendar3 text-primary"></i>
+            Term: <strong class="text-dark">{{ course.term.name }}</strong>
+          </span>
+          {% if course.teacher %}
+            <span class="student-meta-item">
+              <i class="bi bi-person text-primary"></i>
+              Instructor: <strong class="text-dark">{{ course.teacher.full_name }}</strong>
+            </span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2 flex-shrink-0">
+        <a href="{{ url_for('teacher.session_create_from_group') }}" class="btn btn-primary btn-student-rect">
+          <i class="bi bi-plus-lg me-1"></i> Create Session
+        </a>
+        <a href="{{ url_for('reports.course_report', course_id=course.id) }}" class="btn btn-outline-primary btn-student-rect">
+          <i class="bi bi-bar-chart me-1"></i> Analytics &amp; CSV
+        </a>
+        <a href="{{ url_for('teacher.dashboard') }}" class="btn btn-outline-secondary btn-student-rect">
+          &larr; Dashboard
+        </a>
       </div>
     </div>
-  </div>
+  </section>
 
-  <div class="col-md-3">
-    <div class="card p-3 border-0 bg-white">
-      <span class="text-muted small">Total Sessions</span>
-      <h3 class="fw-bold mb-0 text-dark">{{ overview.total_sessions }}</h3>
-      <span class="text-muted small">Conducted lectures & labs</span>
+  <!-- Course Attendance Overview -->
+  <section class="mb-4">
+    <div class="row g-3">
+      <div class="col-6 col-lg-3">
+        <div class="student-kpi-card">
+          <div class="student-kpi-label">Attendance Rate</div>
+          <div class="student-kpi-value {{ 'text-danger' if overview.overall_rate < 75 else 'text-success' }}">
+            {{ overview.overall_rate }}%
+          </div>
+          <div class="student-kpi-sub">Course average</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="student-kpi-card">
+          <div class="student-kpi-label">Total Sessions</div>
+          <div class="student-kpi-value">{{ overview.total_sessions }}</div>
+          <div class="student-kpi-sub">Recorded classes</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="student-kpi-card">
+          <div class="student-kpi-label">Enrolled Students</div>
+          <div class="student-kpi-value">{{ overview.total_enrolled }}</div>
+          <div class="student-kpi-sub">Active participants</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="student-kpi-card">
+          <div class="student-kpi-label">At Risk (&lt; 75%)</div>
+          <div class="student-kpi-value {{ 'text-danger' if overview.at_risk_students|length > 0 else '' }}">
+            {{ overview.at_risk_students|length }}
+          </div>
+          <div class="student-kpi-sub">Attendance alerts</div>
+        </div>
+      </div>
     </div>
-  </div>
+  </section>
 
-  <div class="col-md-3">
-    <div class="card p-3 border-0 bg-white">
-      <span class="text-muted small">Enrolled Students</span>
-      <h3 class="fw-bold mb-0 text-dark">{{ overview.total_enrolled }}</h3>
-      <span class="text-muted small">Active participants</span>
+  <!-- Sessions List Table -->
+  <div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-calendar-check"></i>
+        <span>Class Attendance Sessions</span>
+        <span class="badge bg-secondary">{{ sessions|length }}</span>
+      </div>
     </div>
-  </div>
-
-  <div class="col-md-3">
-    <div class="card p-3 border-0 bg-white">
-      <span class="text-muted small">Students At Risk (< 75%)</span>
-      <h3 class="fw-bold mb-0 {{ 'text-danger' if overview.at_risk_students|length > 0 else 'text-muted' }}">
-        {{ overview.at_risk_students|length }}
-      </h3>
-      <span class="text-muted small">Attendance alerts</span>
-    </div>
-  </div>
-</div>
-
-<!-- Sessions List Table -->
-<div class="card p-4 mb-4">
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <h5 class="fw-bold mb-0"><i class="bi bi-calendar-check text-primary me-2"></i>Class Attendance Sessions ({{ sessions|length }})</h5>
-  </div>
-  <div class="table-responsive">
-    <table class="table table-hover align-middle mb-0">
-      <thead class="table-light">
-        <tr>
-          <th>Date</th>
-          <th>Time Window</th>
-          <th>Topic / Title</th>
-          <th>Present</th>
-          <th>Late</th>
-          <th>Absent</th>
-          <th>Excused</th>
-          <th class="text-end">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for sess in sessions %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
           <tr>
-            <td class="fw-bold">{{ sess.session_date.strftime('%Y-%m-%d') }}</td>
-            <td class="text-muted small">{{ sess.start_time.strftime('%H:%M') }} - {{ sess.end_time.strftime('%H:%M') }}</td>
-            <td>{{ sess.title }}</td>
-            <td><span class="badge badge-present">{{ sess.present_count }}</span></td>
-            <td><span class="badge badge-late">{{ sess.late_count }}</span></td>
-            <td><span class="badge badge-absent">{{ sess.absent_count }}</span></td>
-            <td><span class="badge badge-excused">{{ sess.excused_count }}</span></td>
-            <td class="text-end">
-              <a href="{{ url_for('teacher.session_take', session_id=sess.id) }}" class="btn btn-outline-primary btn-sm">
-                <i class="bi bi-check-all me-1"></i> Edit Register
-              </a>
-            </td>
+            <th>Date</th>
+            <th>Time Window</th>
+            <th>Topic</th>
+            <th>Present</th>
+            <th>Late</th>
+            <th>Absent</th>
+            <th>Excused</th>
+            <th class="text-end">Register</th>
           </tr>
-        {% else %}
-          <tr><td colspan="8" class="text-center py-4 text-muted">No attendance sessions created yet for this course.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {% for sess in sessions %}
+            <tr>
+              <td class="fw-semibold text-nowrap">{{ sess.session_date.strftime('%Y-%m-%d') }}</td>
+              <td class="text-secondary small text-nowrap">{{ sess.start_time.strftime('%H:%M') }} &ndash; {{ sess.end_time.strftime('%H:%M') }}</td>
+              <td>{{ sess.title }}</td>
+              <td><span class="status-pill badge-present">{{ sess.present_count }}</span></td>
+              <td><span class="status-pill badge-late">{{ sess.late_count }}</span></td>
+              <td><span class="status-pill badge-absent">{{ sess.absent_count }}</span></td>
+              <td><span class="status-pill badge-excused">{{ sess.excused_count }}</span></td>
+              <td class="text-end">
+                <a href="{{ url_for('teacher.session_take', session_id=sess.id) }}" class="btn btn-outline-primary btn-sm">
+                  View Register
+                </a>
+              </td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="8" class="text-center py-4 text-secondary">
+                No attendance sessions created yet for this course.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </div>
+
 </div>
 {% endblock %}

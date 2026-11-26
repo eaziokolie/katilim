@@ -1,12 +1,17 @@
-from flask import Blueprint, render_template, redirect, url_for, flash, request
+from flask import Blueprint, render_template, redirect, url_for, flash, request, current_app
 from flask_login import login_required
+import csv
+import io
+from sqlalchemy import or_
 from app.ext import db
 from app.models.user import User, UserRole
-from app.models.academic import AcademicTerm, Course, Enrollment, StudentProfile
+from app.models.academic import AcademicTerm, Course, Enrollment, StudentProfile, TeacherGroupAssignment
 from app.models.attendance import AttendanceSession, AttendanceRecord, CorrectionRequest
 from app.models.audit import AuditLog, SystemSetting
 from app.forms.admin_forms import UserCreateForm, UserEditForm, TermForm, CourseForm, EnrollmentForm
 from app.routes.auth_decorators import admin_required
+from app.services.academic_constants import STANDARD_COURSES, STANDARD_YEARS, STANDARD_GROUPS
+from app.services.attendance_service import sync_student_course_enrollment
 from app.services.audit_service import log_action
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
@@ -43,13 +48,29 @@ def dashboard():
 @admin_bp.route('/users')
 def users_list():
     role_filter = request.args.get('role', '')
+    search = request.args.get('search', '').strip()
+    page = request.args.get('page', 1, type=int)
+    per_page = current_app.config.get('ITEMS_PER_PAGE', 15)
+
     query = User.query
 
     if role_filter in [r.value for r in UserRole]:
         query = query.filter_by(role=role_filter)
 
-    users = query.order_by(User.last_name.asc()).all()
-    return render_template('admin/users_list.html', users=users, role_filter=role_filter)
+    if search:
+        search_like = f"%{search}%"
+        query = query.filter(
+            db.or_(
+                User.username.ilike(search_like),
+                User.email.ilike(search_like),
+                User.first_name.ilike(search_like),
+                User.last_name.ilike(search_like),
+            )
+        )
+
+    users_pagination = query.order_by(User.last_name.asc()).paginate(page=page, per_page=per_page)
+    return render_template('admin/users_list.html', users=users_pagination.items,
+                           pagination=users_pagination, role_filter=role_filter, search=search)
 
 
 @admin_bp.route('/users/new', methods=['GET', 'POST'])
@@ -70,13 +91,21 @@ def user_create():
 
         if user.role == UserRole.STUDENT.value:
             index_num = form.student_index_number.data.strip() if form.student_index_number.data else f"STU{user.id:04d}"
-            group = form.group_name.data.strip() if form.group_name.data else 'IT-2026'
+            if StudentProfile.query.filter_by(student_index_number=index_num).first():
+                db.session.rollback()
+                flash(f"Student index number '{index_num}' already exists. Please use a unique value.", 'danger')
+                return render_template('admin/user_form.html', form=form, title='Add New User')
+            group = form.group_name.data.strip() if form.group_name.data in STANDARD_GROUPS else 'Group 1'
             profile = StudentProfile(
                 user_id=user.id,
                 student_index_number=index_num,
+                course=form.course.data if form.course.data in STANDARD_COURSES else None,
+                academic_year=int(form.academic_year.data.split()[-1]) if form.academic_year.data and form.academic_year.data.split()[-1].isdigit() else 1,
                 group_name=group
             )
             db.session.add(profile)
+            db.session.flush()
+            sync_student_course_enrollment(profile)
 
         db.session.commit()
         log_action('CREATE_USER', target_type='User', target_id=user.id,
@@ -108,14 +137,25 @@ def user_edit(user_id):
                 profile = StudentProfile(
                     user_id=user.id,
                     student_index_number=form.student_index_number.data.strip() if form.student_index_number.data else f"STU{user.id:04d}",
-                    group_name=form.group_name.data.strip() if form.group_name.data else 'IT-2026'
+                    course=form.course.data or None,
+                    academic_year=int(form.academic_year.data.split()[-1]) if form.academic_year.data and form.academic_year.data.split()[-1].isdigit() else None,
+                    group_name=form.group_name.data or None
                 )
                 db.session.add(profile)
+                db.session.flush()
+                sync_student_course_enrollment(profile)
             else:
                 if form.student_index_number.data:
                     user.student_profile.student_index_number = form.student_index_number.data.strip()
+                if form.course.data:
+                    user.student_profile.course = form.course.data
+                if form.academic_year.data:
+                    yr = form.academic_year.data.split()[-1]
+                    if yr.isdigit():
+                        user.student_profile.academic_year = int(yr)
                 if form.group_name.data:
-                    user.student_profile.group_name = form.group_name.data.strip()
+                    user.student_profile.group_name = form.group_name.data
+                sync_student_course_enrollment(user.student_profile)
 
         db.session.commit()
         log_action('UPDATE_USER', target_type='User', target_id=user.id, details=f"Updated user {user.username}.")
@@ -125,6 +165,8 @@ def user_edit(user_id):
     # Pre-fill student profile fields
     if request.method == 'GET' and user.student_profile:
         form.student_index_number.data = user.student_profile.student_index_number
+        form.course.data = user.student_profile.course
+        form.academic_year.data = f"Year {user.student_profile.academic_year}" if user.student_profile.academic_year else None
         form.group_name.data = user.student_profile.group_name
 
     return render_template('admin/user_form.html', form=form, title=f"Edit User: {user.username}", user=user)
@@ -245,6 +287,58 @@ def audit_logs():
     return render_template('admin/audit_logs.html', logs=logs_pagination)
 
 
+@admin_bp.route('/teachers/<int:teacher_id>/groups', methods=['GET', 'POST'])
+def teacher_groups(teacher_id):
+    teacher = db.get_or_404(User, teacher_id)
+    if teacher.role != UserRole.TEACHER.value:
+        flash('User is not a teacher.', 'danger')
+        return redirect(url_for('admin.users_list'))
+
+    if request.method == 'POST':
+        course = request.form.get('course', '').strip()
+        academic_year = request.form.get('academic_year', type=int)
+        group_name = request.form.get('group_name', '').strip()
+        subject = request.form.get('subject', '').strip() or None
+
+        if course in STANDARD_COURSES and academic_year in STANDARD_YEARS and group_name in STANDARD_GROUPS:
+            existing = TeacherGroupAssignment.query.filter_by(
+                teacher_id=teacher.id, course=course, academic_year=academic_year, group_name=group_name, subject=subject
+            ).first()
+            if not existing:
+                assignment = TeacherGroupAssignment(
+                    teacher_id=teacher.id, course=course, academic_year=academic_year, group_name=group_name, subject=subject
+                )
+                db.session.add(assignment)
+                db.session.commit()
+                log_action('ASSIGN_TEACHER_GROUP', target_type='TeacherGroupAssignment', target_id=assignment.id,
+                           details=f"Assigned {teacher.username} to {course} Year {academic_year} {group_name}" + (f" ({subject})" if subject else "") + ".")
+                flash(f"Assigned {course} / Year {academic_year} / {group_name}" + (f" ({subject})" if subject else "") + f" to {teacher.full_name}.", 'success')
+            else:
+                flash('This assignment already exists.', 'warning')
+        else:
+            flash('Please select a valid course, academic year (Year 1–4), and group (Group 1–3).', 'danger')
+        return redirect(url_for('admin.teacher_groups', teacher_id=teacher.id))
+
+    assignments = TeacherGroupAssignment.query.filter_by(teacher_id=teacher.id).order_by(
+        TeacherGroupAssignment.course, TeacherGroupAssignment.academic_year, TeacherGroupAssignment.group_name
+    ).all()
+    return render_template('admin/teacher_groups.html', teacher=teacher, assignments=assignments, courses=STANDARD_COURSES)
+
+
+@admin_bp.route('/teachers/<int:teacher_id>/groups/<int:assignment_id>/remove', methods=['POST'])
+def teacher_group_remove(teacher_id, assignment_id):
+    teacher = db.get_or_404(User, teacher_id)
+    assignment = db.get_or_404(TeacherGroupAssignment, assignment_id)
+    if assignment.teacher_id != teacher.id:
+        abort(403)
+    db.session.delete(assignment)
+    db.session.commit()
+    log_action('REMOVE_TEACHER_GROUP', target_type='TeacherGroupAssignment', target_id=assignment_id,
+               details=f"Removed group assignment from {teacher.username}.")
+    flash('Group assignment removed.', 'info')
+    return redirect(url_for('admin.teacher_groups', teacher_id=teacher.id))
+
+
 @admin_bp.route('/settings', methods=['GET', 'POST'])
 def settings():
     if request.method == 'POST':
@@ -264,3 +358,161 @@ def settings():
     all_settings = SystemSetting.query.all()
     settings_dict = {s.key: s.value for s in all_settings}
     return render_template('admin/settings.html', settings=settings_dict)
+
+
+@admin_bp.route('/import/students', methods=['GET', 'POST'])
+def import_students():
+    """Bulk import students from CSV."""
+    if request.method == 'POST':
+        if 'csv_file' not in request.files:
+            flash("No CSV file uploaded.", "danger")
+            return redirect(url_for('admin.import_students'))
+
+        file = request.files['csv_file']
+        if file.filename == '':
+            flash("No file selected.", "danger")
+            return redirect(url_for('admin.import_students'))
+
+        if not file.filename.lower().endswith('.csv'):
+            flash("Please upload a CSV file.", "danger")
+            return redirect(url_for('admin.import_students'))
+
+        stream = io.StringIO(file.stream.read().decode('UTF-8'), newline=None)
+        reader = csv.DictReader(stream)
+
+        required_columns = {'username', 'email', 'first_name', 'last_name', 'student_index_number'}
+        if not required_columns.issubset(set(reader.fieldnames or [])):
+            flash(f"CSV must contain columns: {', '.join(sorted(required_columns))}", "danger")
+            return redirect(url_for('admin.import_students'))
+
+        created = 0
+        skipped = 0
+        for row in reader:
+            username = (row.get('username') or '').strip().lower()
+            email = (row.get('email') or '').strip().lower()
+            if not username or not email:
+                skipped += 1
+                continue
+
+            if User.query.filter_by(username=username).first():
+                skipped += 1
+                continue
+            if User.query.filter_by(email=email).first():
+                skipped += 1
+                continue
+
+            user = User(
+                username=username,
+                email=email,
+                first_name=(row.get('first_name') or '').strip(),
+                last_name=(row.get('last_name') or '').strip(),
+                role=UserRole.STUDENT.value,
+                is_active=True
+            )
+            user.set_password(row.get('password') or 'Student123!')
+            db.session.add(user)
+            db.session.flush()
+
+            raw_group = (row.get('group_name') or 'Group 1').strip()
+            raw_year = row.get('academic_year') or row.get('year_of_study') or 1
+            raw_course = (row.get('course') or 'Information Technology').strip()
+            profile = StudentProfile(
+                user_id=user.id,
+                student_index_number=(row.get('student_index_number') or '').strip() or f"STU{user.id:04d}",
+                course=raw_course if raw_course in STANDARD_COURSES else 'Information Technology',
+                academic_year=int(raw_year) if str(raw_year).isdigit() and int(raw_year) in STANDARD_YEARS else 1,
+                group_name=raw_group if raw_group in STANDARD_GROUPS else 'Group 1',
+                year_of_study=int(raw_year) if str(raw_year).isdigit() and int(raw_year) in STANDARD_YEARS else 1
+            )
+            db.session.add(profile)
+            db.session.flush()
+            sync_student_course_enrollment(profile)
+            created += 1
+
+        db.session.commit()
+        log_action('BULK_IMPORT_STUDENTS', details=f"Imported {created} students from CSV ({skipped} skipped/duplicates).")
+        flash(f"Import complete: {created} students created, {skipped} skipped (duplicates or missing data).", 'success')
+        return redirect(url_for('admin.users_list'))
+
+    return render_template('admin/import_students.html')
+
+
+@admin_bp.route('/groups', methods=['GET', 'POST'])
+def student_groups():
+    """Admin Student Group Management: filter, view rosters, and assign course/year/group."""
+    if request.method == 'POST':
+        profile_id = request.form.get('profile_id', type=int)
+        course = request.form.get('course', '').strip()
+        academic_year = request.form.get('academic_year', type=int)
+        group_name = request.form.get('group_name', '').strip()
+
+        profile = db.get_or_404(StudentProfile, profile_id)
+        if course not in STANDARD_COURSES or academic_year not in STANDARD_YEARS or group_name not in STANDARD_GROUPS:
+            flash("Invalid assignment. Select a valid course, academic year (Year 1–4), and group (Group 1–3).", "danger")
+        else:
+            old_assignment = f"{profile.course} / Year {profile.academic_year} / {profile.group_name}"
+            profile.course = course
+            profile.academic_year = academic_year
+            profile.year_of_study = academic_year
+            profile.group_name = group_name
+            sync_student_course_enrollment(profile)
+            db.session.commit()
+
+            new_assignment = f"{course} / Year {academic_year} / {group_name}"
+            log_action(
+                'ASSIGN_STUDENT_GROUP',
+                target_type='StudentProfile',
+                target_id=profile.id,
+                details=f"Updated {profile.user.username} assignment from [{old_assignment}] to [{new_assignment}]."
+            )
+            flash(f"Updated {profile.user.full_name} ({profile.student_index_number}) to {new_assignment}.", "success")
+
+        return redirect(url_for(
+            'admin.student_groups',
+            course=request.form.get('filter_course', ''),
+            academic_year=request.form.get('filter_year', ''),
+            group_name=request.form.get('filter_group', ''),
+            search=request.form.get('filter_search', '')
+        ))
+
+    course_filter = request.args.get('course', '').strip()
+    year_filter = request.args.get('academic_year', type=int)
+    group_filter = request.args.get('group_name', '').strip()
+    search = request.args.get('search', '').strip()
+
+    query = StudentProfile.query.join(User).filter(User.role == UserRole.STUDENT.value)
+
+    if course_filter in STANDARD_COURSES:
+        query = query.filter(StudentProfile.course == course_filter)
+    if year_filter in STANDARD_YEARS:
+        query = query.filter(StudentProfile.academic_year == year_filter)
+    if group_filter in STANDARD_GROUPS:
+        query = query.filter(StudentProfile.group_name == group_filter)
+    if search:
+        like = f"%{search}%"
+        query = query.filter(or_(
+            User.first_name.ilike(like),
+            User.last_name.ilike(like),
+            User.username.ilike(like),
+            User.email.ilike(like),
+            StudentProfile.student_index_number.ilike(like),
+        ))
+
+    students = query.order_by(
+        StudentProfile.course.asc(),
+        StudentProfile.academic_year.asc(),
+        StudentProfile.group_name.asc(),
+        User.last_name.asc()
+    ).all()
+
+    return render_template(
+        'admin/student_groups.html',
+        students=students,
+        courses=STANDARD_COURSES,
+        years=STANDARD_YEARS,
+        groups=STANDARD_GROUPS,
+        course_filter=course_filter,
+        year_filter=year_filter,
+        group_filter=group_filter,
+        search=search
+    )

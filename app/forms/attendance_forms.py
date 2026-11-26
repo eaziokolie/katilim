@@ -1,7 +1,8 @@
 from flask_wtf import FlaskForm
 from wtforms import StringField, SelectField, DateField, TimeField, IntegerField, TextAreaField, SubmitField
-from wtforms.validators import DataRequired, NumberRange, Length, Optional
+from wtforms.validators import DataRequired, NumberRange, Length, Optional, Regexp
 from app.models.attendance import AttendanceStatus, SessionStatus, CorrectionStatus
+from app.services.academic_constants import STANDARD_YEARS, STANDARD_GROUPS
 
 
 class AttendanceSessionForm(FlaskForm):
@@ -10,6 +11,8 @@ class AttendanceSessionForm(FlaskForm):
     start_time = TimeField('Start Time', validators=[DataRequired()])
     end_time = TimeField('End Time', validators=[DataRequired()])
     room = StringField('Room / Location', validators=[Optional(), Length(max=50)], default='Lab 204')
+    academic_year = SelectField('Academic Year', choices=[(str(y), f'Year {y}') for y in STANDARD_YEARS], validators=[Optional()])
+    group_name = SelectField('Group', choices=[(g, g) for g in STANDARD_GROUPS], validators=[Optional()])
     late_threshold_minutes = IntegerField('Late Threshold (minutes)', validators=[DataRequired(), NumberRange(min=1, max=120)], default=15)
     submit = SubmitField('Create Attendance Session')
 
@@ -42,3 +45,11 @@ class CorrectionReviewForm(FlaskForm):
     ], validators=[DataRequired()])
     review_comment = TextAreaField('Teacher Comment / Reason', validators=[Optional(), Length(max=500)])
     submit = SubmitField('Submit Decision')
+
+
+class PinCheckinForm(FlaskForm):
+    pin_code = StringField('4-Digit Check-In PIN', validators=[
+        DataRequired(),
+        Regexp(r'^\d{4}$', message='PIN must be exactly 4 digits.')
+    ])
+    submit = SubmitField('Check In')

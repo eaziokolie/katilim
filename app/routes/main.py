@@ -24,6 +24,18 @@ def index():
                            active_courses_count=active_courses_count)
 
 
+@main_bp.route('/privacy-policy')
+def privacy_policy():
+    return render_template('main/privacy_policy.html')
+
+@main_bp.route('/terms-and-conditions')
+def terms():
+    return render_template('main/terms.html')
+
+@main_bp.route('/signin')
+def signin_select():
+    return render_template('main/signin_select.html')
+
 @main_bp.route('/about')
 def about():
     return render_template('main/about.html')

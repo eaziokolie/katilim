@@ -1,7 +1,12 @@
 from flask_wtf import FlaskForm
-from wtforms import StringField, PasswordField, BooleanField, SubmitField
+from wtforms import StringField, PasswordField, BooleanField, SubmitField, SelectField, EmailField
 from wtforms.validators import DataRequired, Email, Length, EqualTo, ValidationError
 from app.models.user import User
+from app.services.academic_constants import STANDARD_COURSES, STANDARD_YEARS, STANDARD_GROUPS
+
+COURSES = STANDARD_COURSES
+ACADEMIC_YEARS = [f'Year {y}' for y in STANDARD_YEARS]
+GROUPS = STANDARD_GROUPS
 
 
 class LoginForm(FlaskForm):
@@ -17,7 +22,9 @@ class StudentRegisterForm(FlaskForm):
     first_name = StringField('First Name', validators=[DataRequired(), Length(max=64)])
     last_name = StringField('Last Name', validators=[DataRequired(), Length(max=64)])
     student_index_number = StringField('Student Index Number (e.g. 54321)', validators=[DataRequired(), Length(min=4, max=32)])
-    group_name = StringField('Group Name', validators=[DataRequired(), Length(max=50)], default='IT-2026')
+    course = SelectField('Course', choices=[(c, c) for c in COURSES], validators=[DataRequired()])
+    academic_year = SelectField('Academic Year', choices=[(y, y) for y in ACADEMIC_YEARS], validators=[DataRequired()])
+    group_name = SelectField('Group', choices=[(g, g) for g in GROUPS], validators=[DataRequired()])
     password = PasswordField('Password', validators=[DataRequired(), Length(min=6)])
     password_confirm = PasswordField('Confirm Password', validators=[DataRequired(), EqualTo('password', message='Passwords must match')])
     submit = SubmitField('Register as Student')
@@ -38,3 +45,14 @@ class ChangePasswordForm(FlaskForm):
     new_password = PasswordField('New Password', validators=[DataRequired(), Length(min=6)])
     confirm_new_password = PasswordField('Confirm New Password', validators=[DataRequired(), EqualTo('new_password', message='Passwords must match')])
     submit = SubmitField('Update Password')
+
+
+class PasswordResetRequestForm(FlaskForm):
+    email = EmailField('Email Address', validators=[DataRequired(), Email(), Length(max=120)])
+    submit = SubmitField('Send Reset Link')
+
+
+class PasswordResetForm(FlaskForm):
+    password = PasswordField('New Password', validators=[DataRequired(), Length(min=6)])
+    confirm_password = PasswordField('Confirm New Password', validators=[DataRequired(), EqualTo('password', message='Passwords must match')])
+    submit = SubmitField('Reset Password')

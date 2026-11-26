@@ -1,5 +1,5 @@
 import pytest
-from datetime import date, time
+from datetime import date, time, timedelta
 from sqlalchemy.exc import IntegrityError
 from app.ext import db
 from app.models.academic import Course, StudentProfile
@@ -173,14 +173,16 @@ def test_student_self_checkin_with_timestamp(client, auth, app):
         course = Course.query.filter_by(code='CS101').first()
         sp = StudentProfile.query.filter_by(student_index_number='11111').first()
         sp_id = sp.id
+        # Set session start time in the past so check-in window is open
         sess = AttendanceSession(
             course_id=course.id,
             teacher_id=course.teacher_id,
             session_date=date.today(),
-            start_time=time(9, 0),
-            end_time=time(11, 0),
+            start_time=time(0, 0),
+            end_time=time(23, 59),
             title='Live Class Testing',
             is_active=True,
+            late_threshold_minutes=1440,
             status=SessionStatus.COMPLETED.value
         )
         db.session.add(sess)

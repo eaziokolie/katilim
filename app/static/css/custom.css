@@ -1,87 +1,154 @@
-/* AttendEase — Academic / University Corporate Theme */
+/* ==========================================================================
+   KATILIM — Unified Academic Design System
+   Palette: Dark Navy (#163A63), Primary Blue (#2563EB), White, Neutral Grays
+   Status colors reserved strictly for attendance & system feedback.
+   ========================================================================== */
+
 :root {
-  --uni-navy: #002b49;
-  --uni-navy-light: #0d3b66;
-  --uni-blue: #00509e;
-  --uni-slate: #475569;
-  --uni-light: #f8fafc;
-  --uni-border: #cbd5e1;
-  --uni-text: #1e293b;
+  /* Core Brand & Surface Tokens */
+  --uni-navy: #163A63;
+  --uni-navy-hover: #0F2B4C;
+  --uni-blue: #2563EB;
+  --uni-blue-hover: #1D4ED8;
+  --uni-blue-subtle: #EFF6FF;
+
+  /* Neutral Grays & Surfaces */
+  --uni-bg: #F8FAFC;
+  --uni-white: #FFFFFF;
+  --uni-light: #F1F5F9;
+  --uni-surface-muted: #F1F5F9;
+  --uni-border: #E2E8F0;
+  --uni-border-strong: #CBD5E1;
+  --uni-text: #0F172A;
+  --uni-text-muted: #475569;
+  --uni-slate: #64748B;
+
+  /* Semantic Status Tokens (Reserved for Status & Alerts Only) */
   --status-present: #166534;
-  --status-present-bg: #dcfce7;
-  --status-absent: #991b1b;
-  --status-absent-bg: #fee2e2;
-  --status-late: #854d0e;
-  --status-late-bg: #fef9c3;
-  --status-excused: #1e40af;
-  --status-excused-bg: #dbeafe;
+  --status-present-bg: #DCFCE7;
+  --status-present-border: #BBF7D0;
+  --status-absent: #991B1B;
+  --status-absent-bg: #FEE2E2;
+  --status-absent-border: #FECACA;
+  --status-late: #854D0E;
+  --status-late-bg: #FEF9C3;
+  --status-late-border: #FDE68A;
+  --status-excused: #1E40AF;
+  --status-excused-bg: #DBEAFE;
+  --status-excused-border: #BFDBFE;
+
+  /* Typography & Radii Tokens */
+  --uni-radius: 6px;
+  --uni-radius-sm: 4px;
+  --uni-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+
+  /* Bootstrap Variable Alignment */
+  --bs-primary: #2563EB;
+  --bs-primary-rgb: 37, 99, 235;
+  --bs-body-bg: #F8FAFC;
+  --bs-body-color: #0F172A;
+  --bs-border-color: #E2E8F0;
 }
 
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  background-color: #f1f5f9;
+  background-color: var(--uni-bg);
   color: var(--uni-text);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   margin: 0;
-  line-height: 1.5;
+  line-height: 1.55;
+  font-size: 0.9375rem;
+  -webkit-font-smoothing: antialiased;
 }
 
 main {
   flex: 1;
 }
 
-/* Institutional Navigation */
+h1, h2, h3, h4, h5, h6 {
+  color: var(--uni-text);
+  letter-spacing: -0.01em;
+}
+
+/* Top Institutional Bar */
+.top-sub-bar {
+  background-color: var(--uni-light);
+  border-bottom: 1px solid var(--uni-border);
+  font-size: 0.78rem;
+  color: var(--uni-text-muted);
+  padding: 0.35rem 1rem;
+}
+
+/* Navigation */
 .navbar-uni {
   background-color: var(--uni-navy) !important;
-  border-bottom: 2px solid #001f35;
+  border-bottom: 1px solid var(--uni-navy-hover);
 }
 
 .navbar-brand {
-  font-size: 1.15rem;
-  font-weight: 600;
-  letter-spacing: -0.2px;
-  color: #ffffff !important;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #FFFFFF !important;
 }
 
 .nav-link {
-  font-size: 0.925rem;
+  font-size: 0.885rem;
   font-weight: 500;
-  color: #cbd5e1 !important;
-  padding: 0.5rem 0.85rem !important;
+  color: #CBD5E1 !important;
+  padding: 0.5rem 0.75rem !important;
+  border-radius: var(--uni-radius-sm);
 }
 
-.nav-link:hover, .nav-link.active {
-  color: #ffffff !important;
+.nav-link:hover,
+.nav-link.active {
+  color: #FFFFFF !important;
+  background-color: rgba(255, 255, 255, 0.08);
 }
 
-/* Corporate Cards */
+.dropdown-menu {
+  border: 1px solid var(--uni-border-strong);
+  border-radius: var(--uni-radius);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  font-size: 0.875rem;
+}
+
+/* Cards */
 .card {
   border: 1px solid var(--uni-border);
-  border-radius: 6px;
-  background-color: #ffffff;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  border-radius: var(--uni-radius);
+  background-color: var(--uni-white);
+  box-shadow: var(--uni-shadow);
 }
 
 .card-header {
-  background-color: #f8fafc;
+  background-color: var(--uni-bg);
   border-bottom: 1px solid var(--uni-border);
   font-weight: 600;
+  font-size: 0.9rem;
   color: var(--uni-navy);
+  padding: 0.75rem 1rem;
 }
 
-/* Institutional Primary Button */
+/* Buttons */
+.btn {
+  border-radius: var(--uni-radius-sm);
+  font-weight: 500;
+}
+
 .btn-primary {
   background-color: var(--uni-blue);
   border-color: var(--uni-blue);
-  font-weight: 500;
-  border-radius: 4px;
+  color: #FFFFFF;
 }
 
-.btn-primary:hover, .btn-primary:focus {
-  background-color: #003e7e;
-  border-color: #003e7e;
+.btn-primary:hover,
+.btn-primary:focus {
+  background-color: var(--uni-blue-hover);
+  border-color: var(--uni-blue-hover);
+  color: #FFFFFF;
 }
 
 .btn-outline-primary {
@@ -89,83 +156,401 @@ main {
   border-color: var(--uni-blue);
 }
 
-.btn-outline-primary:hover {
+.btn-outline-primary:hover,
+.btn-outline-primary:focus {
   background-color: var(--uni-blue);
-  color: #ffffff;
+  border-color: var(--uni-blue);
+  color: #FFFFFF;
 }
 
-/* Check-In Action Button (for Students) */
+.btn-outline-secondary {
+  color: var(--uni-text-muted);
+  border-color: var(--uni-border-strong);
+}
+
+.btn-outline-secondary:hover {
+  background-color: var(--uni-light);
+  border-color: var(--uni-border-strong);
+  color: var(--uni-text);
+}
+
 .btn-checkin {
-  background-color: #15803d;
-  color: #ffffff;
-  font-size: 1.1rem;
+  background-color: var(--uni-blue);
+  color: #FFFFFF;
+  font-size: 0.95rem;
   font-weight: 600;
-  padding: 0.75rem 1.75rem;
-  border-radius: 6px;
-  border: 1px solid #166534;
+  padding: 0.55rem 1.25rem;
+  border-radius: var(--uni-radius-sm);
+  border: 1px solid var(--uni-blue);
 }
 
 .btn-checkin:hover {
-  background-color: #166534;
-  color: #ffffff;
+  background-color: var(--uni-blue-hover);
+  border-color: var(--uni-blue-hover);
+  color: #FFFFFF;
 }
 
-/* Badges */
+/* Neutral & Semantic Badges / Pills */
+.badge-code {
+  display: inline-block;
+  background-color: var(--uni-light);
+  color: var(--uni-navy);
+  border: 1px solid var(--uni-border-strong);
+  border-radius: var(--uni-radius-sm);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.2rem 0.45rem;
+}
+
 .badge-present {
   background-color: var(--status-present-bg);
   color: var(--status-present);
-  border: 1px solid #bbf7d0;
+  border: 1px solid var(--status-present-border);
   font-weight: 600;
 }
 
 .badge-absent {
   background-color: var(--status-absent-bg);
   color: var(--status-absent);
-  border: 1px solid #fecaca;
+  border: 1px solid var(--status-absent-border);
   font-weight: 600;
 }
 
 .badge-late {
   background-color: var(--status-late-bg);
   color: var(--status-late);
-  border: 1px solid #fef08a;
+  border: 1px solid var(--status-late-border);
   font-weight: 600;
 }
 
 .badge-excused {
   background-color: var(--status-excused-bg);
   color: var(--status-excused);
-  border: 1px solid #bfdbfe;
+  border: 1px solid var(--status-excused-border);
   font-weight: 600;
 }
 
-/* Institutional Tables */
+/* Tables */
 .table {
   color: var(--uni-text);
+  margin-bottom: 0;
+  background-color: var(--uni-white);
 }
 
 .table thead th {
-  background-color: #f8fafc;
+  background-color: var(--uni-bg);
   border-bottom: 1px solid var(--uni-border);
   font-weight: 600;
-  font-size: 0.85rem;
-  color: #475569;
+  font-size: 0.76rem;
+  color: var(--uni-text-muted);
   text-transform: uppercase;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.04em;
+  padding: 0.7rem 1rem;
 }
 
 .table td {
   vertical-align: middle;
-  font-size: 0.925rem;
+  font-size: 0.885rem;
+  padding: 0.75rem 1rem;
+  border-color: var(--uni-border);
 }
 
-/* Institutional Header Bar */
-.top-sub-bar {
-  background-color: #e2e8f0;
-  border-bottom: 1px solid #cbd5e1;
-  font-size: 0.8rem;
-  color: #475569;
-  padding: 0.35rem 1rem;
+.table-hover tbody tr:hover {
+  background-color: var(--uni-bg);
+}
+
+/* Forms */
+.form-control,
+.form-select {
+  border-color: var(--uni-border-strong);
+  border-radius: var(--uni-radius-sm);
+  color: var(--uni-text);
+  font-size: 0.9rem;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--uni-blue);
+  box-shadow: 0 0 0 0.18rem rgba(37, 99, 235, 0.14);
+}
+
+/* Links */
+a {
+  color: var(--uni-blue);
+}
+
+a:hover {
+  color: var(--uni-blue-hover);
+}
+
+/* Alerts */
+.alert {
+  border-radius: var(--uni-radius);
+  font-size: 0.9rem;
+}
+
+.alert-success {
+  background-color: var(--status-present-bg);
+  color: var(--status-present);
+  border-color: var(--status-present-border);
+}
+
+.alert-danger {
+  background-color: var(--status-absent-bg);
+  color: var(--status-absent);
+  border-color: var(--status-absent-border);
+}
+
+.alert-warning {
+  background-color: var(--status-late-bg);
+  color: var(--status-late);
+  border-color: var(--status-late-border);
+}
+
+.alert-info {
+  background-color: var(--status-excused-bg);
+  color: var(--status-excused);
+  border-color: var(--status-excused-border);
+}
+
+/* Landing page portal cards */
+.landing-portal {
+  border: 1px solid var(--uni-border);
+  border-radius: var(--uni-radius);
+  background: var(--uni-white);
+  box-shadow: var(--uni-shadow);
+}
+
+.landing-portal-icon {
+  color: var(--uni-navy);
+}
+
+.landing-portal-title {
+  color: var(--uni-navy);
+}
+
+/* ==========================================================================
+   Unified Portal Components (Student, Teacher, Admin)
+   ========================================================================== */
+.student-portal {
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.student-welcome-banner {
+  background-color: var(--uni-white);
+  border: 1px solid var(--uni-border);
+  border-top: 3px solid var(--uni-navy);
+  border-radius: var(--uni-radius);
+  padding: 1.25rem 1.5rem;
+  box-shadow: var(--uni-shadow);
+}
+
+.student-meta-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 1.25rem;
+  font-size: 0.85rem;
+  color: var(--uni-text-muted);
+}
+
+.student-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.student-kpi-card {
+  background-color: var(--uni-white);
+  border: 1px solid var(--uni-border);
+  border-radius: var(--uni-radius);
+  padding: 1rem 1.15rem;
+  height: 100%;
+  box-shadow: var(--uni-shadow);
+}
+
+.student-kpi-label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--uni-slate);
+  margin-bottom: 0.3rem;
+}
+
+.student-kpi-value {
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--uni-navy);
+}
+
+.student-kpi-sub {
+  font-size: 0.78rem;
+  color: var(--uni-slate);
+  margin-top: 0.2rem;
+}
+
+.student-section-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--uni-navy);
+  margin-bottom: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.student-session-card {
+  background-color: var(--uni-white);
+  border: 1px solid var(--uni-border);
+  border-left: 3px solid var(--uni-blue);
+  border-radius: var(--uni-radius);
+  padding: 1.15rem 1.25rem;
+  box-shadow: var(--uni-shadow);
+}
+
+.student-session-card.is-recorded {
+  border-left-color: var(--uni-navy);
+}
+
+.student-pin-panel {
+  background-color: var(--uni-bg);
+  border: 1px solid var(--uni-border);
+  border-radius: var(--uni-radius);
+  padding: 1rem 1.15rem;
+  margin-top: 1rem;
+}
+
+.student-pin-input {
+  max-width: 150px;
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: 0.25em;
+  text-align: center;
+}
+
+.btn-student-rect {
+  border-radius: var(--uni-radius-sm);
+  font-weight: 600;
+  font-size: 0.85rem;
+  padding: 0.48rem 0.95rem;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.22rem 0.55rem;
+  border-radius: var(--uni-radius-sm);
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.status-pill-pending {
+  background-color: var(--uni-light);
+  color: var(--uni-text-muted);
+  border: 1px solid var(--uni-border-strong);
+}
+
+.status-pill-active {
+  background-color: var(--uni-blue-subtle);
+  color: var(--uni-navy);
+  border: 1px solid var(--status-excused-border);
+}
+
+/* Teacher Portal Helpers */
+.teacher-group-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background-color: var(--uni-bg);
+  border: 1px solid var(--uni-border);
+  border-radius: var(--uni-radius-sm);
+  padding: 0.38rem 0.75rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--uni-navy);
+}
+
+.teacher-pin-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background-color: var(--uni-navy);
+  color: #FFFFFF;
+  border-radius: var(--uni-radius-sm);
+  padding: 0.24rem 0.65rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+/* Student Subject -> Topic -> Session Cards */
+.subject-selector-card {
+  display: block;
+  text-decoration: none;
+  background-color: var(--uni-white);
+  border: 1px solid var(--uni-border);
+  border-radius: var(--uni-radius);
+  padding: 0.9rem 1rem;
+  color: var(--uni-text);
+  height: 100%;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.subject-selector-card:hover {
+  border-color: var(--uni-blue);
+  color: var(--uni-text);
+  background-color: var(--uni-bg);
+}
+
+.subject-selector-card.is-selected {
+  border-color: var(--uni-navy);
+  border-left: 3px solid var(--uni-navy);
+  background-color: var(--uni-bg);
+}
+
+.subject-group-block {
+  background-color: var(--uni-white);
+  border: 1px solid var(--uni-border);
+  border-radius: var(--uni-radius);
+  overflow: hidden;
+  box-shadow: var(--uni-shadow);
+}
+
+.subject-group-header {
+  background-color: var(--uni-bg);
+  border-bottom: 1px solid var(--uni-border);
+  padding: 0.85rem 1.25rem;
+}
+
+.topic-group-block {
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--uni-border);
+}
+
+.topic-group-block:last-child {
+  border-bottom: none;
+}
+
+.topic-heading {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--uni-navy);
+  margin-bottom: 0.65rem;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+/* Footer */
+footer {
+  background-color: var(--uni-white);
+  border-top: 1px solid var(--uni-border);
 }
 
 /* Print Friendly */
@@ -174,7 +559,34 @@ main {
     display: none !important;
   }
   body {
-    background-color: #ffffff;
+    background-color: #FFFFFF;
     color: #000000;
+  }
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .navbar-brand {
+    font-size: 1rem;
+  }
+  .top-sub-bar {
+    font-size: 0.74rem;
+  }
+  .table {
+    font-size: 0.84rem;
+  }
+  .table thead th,
+  .table td {
+    padding: 0.55rem 0.75rem;
+  }
+}
+
+@media (max-width: 576px) {
+  .student-welcome-banner,
+  .student-session-card {
+    padding: 1rem;
+  }
+  .student-kpi-value {
+    font-size: 1.35rem;
   }
 }

@@ -24,8 +24,10 @@ class StudentProfile(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), unique=True, nullable=False)
-    student_index_number = db.Column(db.String(32), unique=True, nullable=False, index=True)  # WSB Merito index number
-    group_name = db.Column(db.String(50), nullable=True, default='IT-101')  # e.g. "INF-WI-2026"
+    student_index_number = db.Column(db.String(32), unique=True, nullable=False, index=True)
+    course = db.Column(db.String(64), nullable=True, default='Information Technology')
+    academic_year = db.Column(db.Integer, nullable=True, default=1)
+    group_name = db.Column(db.String(50), nullable=True, default='Group 1')
     year_of_study = db.Column(db.Integer, nullable=False, default=1)
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
 
@@ -58,6 +60,28 @@ class Course(db.Model):
         return f"<Course {self.code} - {self.name}>"
 
 
+class TeacherGroupAssignment(db.Model):
+    __tablename__ = 'teacher_group_assignments'
+
+    id = db.Column(db.Integer, primary_key=True)
+    teacher_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    course = db.Column(db.String(64), nullable=False)
+    academic_year = db.Column(db.Integer, nullable=False)
+    group_name = db.Column(db.String(50), nullable=False)
+    subject = db.Column(db.String(150), nullable=True)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+
+    # Relationship
+    teacher = db.relationship('User', backref=db.backref('group_assignments', lazy='dynamic', cascade='all, delete-orphan'))
+
+    __table_args__ = (
+        db.UniqueConstraint('teacher_id', 'course', 'academic_year', 'group_name', 'subject', name='uq_teacher_group_assignment'),
+    )
+
+    def __repr__(self):
+        return f"<TeacherGroupAssignment Teacher:{self.teacher_id} {self.course} Year {self.academic_year} {self.group_name}>"
+
+
 class Enrollment(db.Model):
     __tablename__ = 'enrollments'
     __table_args__ = (
@@ -70,5 +94,5 @@ class Enrollment(db.Model):
     enrolled_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
     is_active = db.Column(db.Boolean, default=True, nullable=False)
 
-    def __repr__(self) -> str:
+    def __repr__(self):
         return f"<Enrollment Student:{self.student_id} Course:{self.course_id}>"

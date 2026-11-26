@@ -1,74 +1,99 @@
 {% extends "base.html" %}
 
-{% block title %}Attendance Correction Requests — AttendEase{% endblock %}
+{% block title %}Attendance Correction Requests — KATILIM{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-  <div>
-    <h2 class="fw-bold mb-1">Student Attendance Correction Requests</h2>
-    <p class="text-muted small mb-0">Review student attendance disputes, examine stated justifications, and approve or reject.</p>
-  </div>
-</div>
+<div class="student-portal">
 
-<div class="card shadow-sm">
-  <div class="table-responsive">
-    <table class="table table-hover align-middle mb-0">
-      <thead class="table-light">
-        <tr>
-          <th>Submitted</th>
-          <th>Student</th>
-          <th>Course & Session</th>
-          <th>Recorded &rarr; Claimed</th>
-          <th>Student Justification</th>
-          <th>Status</th>
-          <th class="text-end">Action</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for req in requests %}
+  <section class="student-welcome-banner mb-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+      <div>
+        <div class="text-uppercase small fw-semibold text-primary mb-1" style="letter-spacing: 0.05em;">
+          Teacher Portal
+        </div>
+        <h1 class="h4 fw-bold text-dark mb-1">Attendance Correction Requests</h1>
+        <p class="text-secondary small mb-0">
+          Review student attendance disputes, examine stated justifications, and record your decision.
+        </p>
+      </div>
+      <a href="{{ url_for('teacher.dashboard') }}" class="btn btn-outline-secondary btn-student-rect flex-shrink-0">
+        &larr; Dashboard
+      </a>
+    </div>
+  </section>
+
+  <div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-clock-history"></i>
+        <span>Submitted Requests</span>
+        <span class="badge bg-secondary">{{ requests|length }}</span>
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
           <tr>
-            <td class="text-nowrap text-muted small">{{ req.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
-            <td>
-              <div class="fw-bold">{{ req.student_profile.user.full_name }}</div>
-              <code>{{ req.student_profile.student_index_number }}</code>
-            </td>
-            <td>
-              <span class="badge bg-primary text-uppercase">{{ req.record.session.course.code }}</span>
-              <div class="small fw-semibold">{{ req.record.session.title }}</div>
-              <small class="text-muted">{{ req.record.session.session_date.strftime('%Y-%m-%d') }}</small>
-            </td>
-            <td>
-              <span class="badge badge-{{ req.record.status }}">{{ req.record.status }}</span>
-              <i class="bi bi-arrow-right mx-1 text-muted"></i>
-              <span class="badge badge-{{ req.requested_status }}">{{ req.requested_status }}</span>
-            </td>
-            <td class="small" style="max-width: 250px;">
-              <span class="d-inline-block text-truncate" style="max-width: 240px;">{{ req.reason }}</span>
-            </td>
-            <td>
-              {% if req.status == 'pending' %}
-                <span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split me-1"></i> Pending Review</span>
-              {% elif req.status == 'approved' %}
-                <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i> Approved</span>
-              {% else %}
-                <span class="badge bg-danger"><i class="bi bi-x-circle me-1"></i> Rejected</span>
-              {% endif %}
-            </td>
-            <td class="text-end">
-              {% if req.status == 'pending' %}
-                <a href="{{ url_for('teacher.correction_review', req_id=req.id) }}" class="btn btn-primary btn-sm">
-                  <i class="bi bi-shield-check me-1"></i> Review
-                </a>
-              {% else %}
-                <span class="text-muted small">Reviewed</span>
-              {% endif %}
-            </td>
+            <th>Submitted</th>
+            <th>Student</th>
+            <th>Course &amp; Session</th>
+            <th>Recorded &rarr; Claimed</th>
+            <th>Justification</th>
+            <th>Status</th>
+            <th class="text-end">Action</th>
           </tr>
-        {% else %}
-          <tr><td colspan="7" class="text-center py-4 text-muted">No attendance correction requests submitted.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {% for req in requests %}
+            <tr>
+              <td class="text-nowrap text-secondary small">{{ req.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+              <td>
+                <div class="fw-semibold text-dark">{{ req.student_profile.user.full_name }}</div>
+                <code class="small">{{ req.student_profile.student_index_number }}</code>
+              </td>
+              <td>
+                <span class="badge bg-secondary font-monospace">{{ req.record.session.course.code }}</span>
+                <div class="small fw-semibold text-dark">{{ req.record.session.title }}</div>
+                <div class="small text-secondary">{{ req.record.session.session_date.strftime('%Y-%m-%d') }}</div>
+              </td>
+              <td class="text-nowrap">
+                <span class="status-pill badge-{{ req.record.status }}">{{ req.record.status }}</span>
+                <i class="bi bi-arrow-right mx-1 text-muted"></i>
+                <span class="status-pill badge-{{ req.requested_status }}">{{ req.requested_status }}</span>
+              </td>
+              <td class="small" style="max-width: 240px;">
+                <span class="d-inline-block text-truncate" style="max-width: 230px;">{{ req.reason }}</span>
+              </td>
+              <td>
+                {% if req.status == 'pending' %}
+                  <span class="status-pill badge-late"><i class="bi bi-hourglass-split"></i> Pending</span>
+                {% elif req.status == 'approved' %}
+                  <span class="status-pill badge-present"><i class="bi bi-check-circle"></i> Approved</span>
+                {% else %}
+                  <span class="status-pill badge-absent"><i class="bi bi-x-circle"></i> Rejected</span>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                {% if req.status == 'pending' %}
+                  <a href="{{ url_for('teacher.correction_review', req_id=req.id) }}" class="btn btn-primary btn-sm">
+                    Review
+                  </a>
+                {% else %}
+                  <span class="text-secondary small">Reviewed</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="7" class="text-center py-4 text-secondary">
+                No attendance correction requests submitted.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </div>
+
 </div>
 {% endblock %}

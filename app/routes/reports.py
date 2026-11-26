@@ -5,7 +5,7 @@ from flask_login import login_required, current_user
 from app.ext import db
 from app.models.academic import Course, StudentProfile
 from app.models.attendance import AttendanceRecord, AttendanceSession, AttendanceStatus
-from app.services.attendance_service import calculate_course_overview, calculate_student_course_attendance
+from app.services.attendance_service import calculate_course_overview, calculate_student_course_attendance, teacher_can_access_course
 from app.services.audit_service import log_action
 
 reports_bp = Blueprint('reports', __name__, url_prefix='/reports')
@@ -20,7 +20,7 @@ def check_report_access():
 @reports_bp.route('/course/<int:course_id>')
 def course_report(course_id):
     course = db.get_or_404(Course, course_id)
-    if not current_user.is_admin and course.teacher_id != current_user.id:
+    if not teacher_can_access_course(current_user, course):
         abort(403)
 
     overview = calculate_course_overview(course_id)
@@ -30,7 +30,7 @@ def course_report(course_id):
 @reports_bp.route('/course/<int:course_id>/export-csv')
 def course_export_csv(course_id):
     course = db.get_or_404(Course, course_id)
-    if not current_user.is_admin and course.teacher_id != current_user.id:
+    if not teacher_can_access_course(current_user, course):
         abort(403)
 
     overview = calculate_course_overview(course_id)
@@ -76,6 +76,61 @@ def course_export_csv(course_id):
     )
 
 
+@reports_bp.route('/student/<int:student_id>/course/<int:course_id>/export-csv')
+def student_course_export_csv(student_id, course_id):
+    student = db.get_or_404(StudentProfile, student_id)
+    course = db.get_or_404(Course, course_id)
+
+    # Authorization
+    if current_user.is_student:
+        if current_user.student_profile.id != student.id:
+            abort(403)
+    elif current_user.is_teacher and not current_user.is_admin:
+        if not teacher_can_access_course(current_user, course):
+            abort(403)
+
+    stats = calculate_student_course_attendance(student.id, course.id)
+    records = db.session.query(AttendanceRecord).join(AttendanceSession).filter(
+        AttendanceRecord.student_id == student.id,
+        AttendanceSession.course_id == course.id
+    ).order_by(AttendanceSession.session_date.asc()).all()
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+
+    writer.writerow(['AttendEase - Student Attendance Report'])
+    writer.writerow(['Student', student.user.full_name])
+    writer.writerow(['Index Number', student.student_index_number])
+    writer.writerow(['Group', student.group_name])
+    writer.writerow(['Course Code', course.code])
+    writer.writerow(['Course Name', course.name])
+    writer.writerow(['Total Sessions', stats.get('total_sessions', 0)])
+    writer.writerow(['Attendance Rate (%)', f"{stats.get('percentage', 0)}%"])
+    writer.writerow(['Status', 'AT RISK' if stats.get('is_at_risk') else 'GOOD'])
+    writer.writerow([])
+    writer.writerow(['Date', 'Course', 'Topic', 'Status', 'Check-in Time', 'Remarks'])
+
+    for r in records:
+        writer.writerow([
+            r.session.session_date.strftime('%Y-%m-%d'),
+            r.session.course.code,
+            r.session.title,
+            r.status.title(),
+            r.checkin_timestamp.strftime('%Y-%m-%d %H:%M:%S') if r.checkin_timestamp else '',
+            r.remarks or ''
+        ])
+
+    log_action('EXPORT_STUDENT_CSV', target_type='StudentProfile', target_id=student.id,
+               details=f"Exported attendance CSV for {student.user.full_name} in course {course.code}.")
+
+    filename = f"attendease_student_{student.student_index_number}_{course.code}_report.csv"
+    return Response(
+        output.getvalue(),
+        mimetype="text/csv",
+        headers={"Content-disposition": f"attachment; filename={filename}"}
+    )
+
+
 @reports_bp.route('/student/<int:student_id>/course/<int:course_id>')
 def student_course_report(student_id, course_id):
     student = db.get_or_404(StudentProfile, student_id)
@@ -86,7 +141,7 @@ def student_course_report(student_id, course_id):
         if current_user.student_profile.id != student.id:
             abort(403)
     elif current_user.is_teacher and not current_user.is_admin:
-        if course.teacher_id != current_user.id:
+        if not teacher_can_access_course(current_user, course):
             abort(403)
 
     stats = calculate_student_course_attendance(student.id, course.id)

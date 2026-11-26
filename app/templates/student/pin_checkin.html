@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance Code Check-In — {{ session.course.code }} — KATILIM{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-4">
+  <div class="col-md-6 col-lg-5">
+    <div class="card border shadow-sm">
+      <div class="card-header d-flex align-items-center justify-content-between">
+        <span><i class="bi bi-shield-lock me-2"></i>Attendance Check-In</span>
+        <span class="badge bg-secondary font-monospace">{{ session.course.code }}</span>
+      </div>
+      <div class="card-body p-4">
+        <div class="mb-3 pb-3 border-bottom">
+          <h1 class="h5 fw-bold text-dark mb-1">{{ session.course.name }}</h1>
+          <div class="small text-secondary">
+            {{ session.title }} &bull; {{ session.session_date.strftime('%Y-%m-%d') }}
+            ({{ session.start_time.strftime('%H:%M') }} &ndash; {{ session.end_time.strftime('%H:%M') }})
+          </div>
+        </div>
+
+        <form method="POST" action="{{ url_for('student.pin_checkin', session_id=session.id) }}">
+          {{ form.hidden_tag() }}
+
+          <div class="mb-3">
+            <label for="{{ form.pin_code.id }}" class="form-label fw-semibold small">
+              {{ form.pin_code.label.text }}
+            </label>
+            {{ form.pin_code(
+              class="form-control student-pin-input" + (" is-invalid" if form.pin_code.errors else ""),
+              placeholder="----",
+              inputmode="numeric",
+              maxlength="4",
+              autocomplete="off",
+              value=""
+            ) }}
+            {% for error in form.pin_code.errors %}
+              <div class="invalid-feedback">{{ error }}</div>
+            {% endfor %}
+            <div class="form-text">
+              Enter the 4-digit code provided by your instructor.
+            </div>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-student-rect flex-grow-1">
+              <i class="bi bi-check-lg me-1"></i> Submit Code
+            </button>
+            <a href="{{ url_for('student.dashboard') }}" class="btn btn-outline-secondary btn-student-rect">
+              Cancel
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,7 +1,8 @@
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from enum import Enum
 from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
+from itsdangerous import URLSafeTimedSerializer
 from app.ext import db, login_manager
 
 
@@ -29,6 +30,8 @@ class User(UserMixin, db.Model):
         onupdate=lambda: datetime.now(timezone.utc),
         nullable=False
     )
+    password_reset_token = db.Column(db.String(256), nullable=True, unique=True)
+    password_reset_expires = db.Column(db.DateTime, nullable=True)
 
     # Relationships
     student_profile = db.relationship('StudentProfile', backref='user', uselist=False, cascade='all, delete-orphan')
@@ -44,6 +47,49 @@ class User(UserMixin, db.Model):
     def check_password(self, password: str) -> bool:
         """Verify candidate password against stored hash."""
         return check_password_hash(self.password_hash, password)
+
+    def generate_password_reset_token(self, expires_in_minutes: int = 30) -> str:
+        """Generate a time-limited, single-use password reset token."""
+        serializer = URLSafeTimedSerializer(db.engine.url.render_as_string(hide_password=False) if False else self._secret())
+        token = serializer.dumps(self.username, salt='password-reset')
+        self.password_reset_token = token
+        self.password_reset_expires = datetime.now(timezone.utc) + timedelta(minutes=expires_in_minutes)
+        db.session.add(self)
+        db.session.commit()
+        return token
+
+    @staticmethod
+    def _secret() -> str:
+        from flask import current_app
+        return current_app.config['SECRET_KEY']
+
+    @staticmethod
+    def verify_password_reset_token(token: str):
+        """Verify a password reset token and return the User if valid, else None."""
+        from flask import current_app
+        serializer = URLSafeTimedSerializer(current_app.config['SECRET_KEY'])
+        try:
+            username = serializer.loads(token, salt='password-reset', max_age=current_app.config.get('PASSWORD_RESET_EXPIRY_MINUTES', 30) * 60)
+        except Exception:
+            return None
+        user = User.query.filter_by(username=username).first()
+        if not user or user.password_reset_token != token:
+            return None
+        if user.password_reset_expires:
+            expires = user.password_reset_expires
+            if expires.tzinfo is None:
+                from datetime import timezone as _tz
+                expires = expires.replace(tzinfo=_tz.utc)
+            if expires < datetime.now(timezone.utc):
+                return None
+        return user
+
+    def clear_password_reset_token(self):
+        """Clear the password reset token fields after successful use."""
+        self.password_reset_token = None
+        self.password_reset_expires = None
+        db.session.add(self)
+        db.session.commit()
 
     @property
     def full_name(self) -> str:
