@@ -403,8 +403,18 @@ def import_students():
             flash(f"CSV must contain columns: {', '.join(sorted(required_columns))}", "danger")
             return redirect(url_for('admin.import_students'))
 
+        from werkzeug.security import generate_password_hash
+
         created = 0
         skipped = 0
+        available_courses = set(get_available_courses())
+        available_groups = set(get_available_groups())
+        existing_usernames = {u[0] for u in db.session.query(User.username).all()}
+        existing_emails = {u[0] for u in db.session.query(User.email).all()}
+        existing_indices = {p[0] for p in db.session.query(StudentProfile.student_index_number).all()}
+        courses_by_name = {c.name: c.id for c in Course.query.all()}
+        password_hash_cache = {}
+
         for row in reader:
             username = (row.get('username') or '').strip().lower()
             email = (row.get('email') or '').strip().lower()
@@ -412,12 +422,18 @@ def import_students():
                 skipped += 1
                 continue
 
-            if User.query.filter_by(username=username).first():
+            if username in existing_usernames or email in existing_emails:
                 skipped += 1
                 continue
-            if User.query.filter_by(email=email).first():
+
+            index_num = (row.get('student_index_number') or '').strip()
+            if index_num and index_num in existing_indices:
                 skipped += 1
                 continue
+
+            raw_password = row.get('password') or 'Student123!'
+            if raw_password not in password_hash_cache:
+                password_hash_cache[raw_password] = generate_password_hash(raw_password)
 
             user = User(
                 username=username,
@@ -425,28 +441,38 @@ def import_students():
                 first_name=(row.get('first_name') or '').strip(),
                 last_name=(row.get('last_name') or '').strip(),
                 role=UserRole.STUDENT.value,
-                is_active=True
+                is_active=True,
+                password_hash=password_hash_cache[raw_password]
             )
-            user.set_password(row.get('password') or 'Student123!')
             db.session.add(user)
             db.session.flush()
+            existing_usernames.add(username)
+            existing_emails.add(email)
 
             raw_group = (row.get('group_name') or 'Group 1').strip()
             raw_year = row.get('academic_year') or row.get('year_of_study') or 1
             raw_course = (row.get('course') or 'Information Technology').strip()
-            available_courses = get_available_courses()
-            available_groups = get_available_groups()
+            final_course = raw_course if raw_course in available_courses else 'Information Technology'
+            final_year = int(raw_year) if str(raw_year).isdigit() and int(raw_year) in STANDARD_YEARS else 1
+            final_group = raw_group if raw_group in available_groups else 'Group 1'
+            final_index = index_num or f"STU{user.id:04d}"
+
             profile = StudentProfile(
                 user_id=user.id,
-                student_index_number=(row.get('student_index_number') or '').strip() or f"STU{user.id:04d}",
-                course=raw_course if raw_course in available_courses else 'Information Technology',
-                academic_year=int(raw_year) if str(raw_year).isdigit() and int(raw_year) in STANDARD_YEARS else 1,
-                group_name=raw_group if raw_group in available_groups else 'Group 1',
-                year_of_study=int(raw_year) if str(raw_year).isdigit() and int(raw_year) in STANDARD_YEARS else 1
+                student_index_number=final_index,
+                course=final_course,
+                academic_year=final_year,
+                group_name=final_group,
+                year_of_study=final_year
             )
             db.session.add(profile)
             db.session.flush()
-            sync_student_course_enrollment(profile)
+            existing_indices.add(final_index)
+
+            matched_course_id = courses_by_name.get(final_course)
+            if matched_course_id:
+                db.session.add(Enrollment(student_id=profile.id, course_id=matched_course_id, is_active=True))
+
             created += 1
 
         db.session.commit()
