@@ -135,4 +135,28 @@ def register_commands(app):
             db.session.commit()
             click.echo("Created default AcademicTerm.")
 
+        # Optional initial Admin bootstrap via Render environment variables (never hardcoded)
+        admin_username = os.environ.get('ADMIN_USERNAME', '').strip().lower()
+        admin_email = os.environ.get('ADMIN_EMAIL', '').strip().lower()
+        admin_password = os.environ.get('ADMIN_PASSWORD', '')
+        if admin_username and admin_password:
+            if not admin_email:
+                admin_email = f"{admin_username}@katilim.edu"
+            existing_admin = User.query.filter(
+                (User.username == admin_username) | (User.email == admin_email)
+            ).first()
+            if not existing_admin:
+                admin_user = User(
+                    username=admin_username,
+                    email=admin_email,
+                    first_name='System',
+                    last_name='Administrator',
+                    role=UserRole.ADMIN.value,
+                    is_active=True,
+                )
+                admin_user.set_password(admin_password)
+                db.session.add(admin_user)
+                db.session.commit()
+                click.echo(f"Bootstrapped initial Admin account '{admin_username}'.")
+
     return app

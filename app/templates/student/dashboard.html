@@ -517,30 +517,3 @@
 
 </div>
 {% endblock %}
-
-{% block extra_js %}
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-  // Focus PIN input when a session's panel opens
-  document.querySelectorAll('.collapse[id^="pinFormPanel-"]').forEach((panel) => {
-    panel.addEventListener('shown.bs.collapse', () => {
-      const input = panel.querySelector('input[name="pin_code"]');
-      if (input) input.focus();
-    });
-  });
-
-  // Client-side status filter for Attendance History
-  const statusFilter = document.getElementById('historyStatusFilter');
-  const table = document.getElementById('attendanceHistoryTable');
-  if (statusFilter && table) {
-    statusFilter.addEventListener('change', () => {
-      const selected = statusFilter.value;
-      table.querySelectorAll('tbody tr[data-status]').forEach((row) => {
-        const match = selected === 'all' || row.getAttribute('data-status') === selected;
-        row.style.display = match ? '' : 'none';
-      });
-    });
-  }
-});
-</script>
-{% endblock %}

@@ -313,21 +313,3 @@
 
 </div>
 {% endblock %}
-
-{% block extra_js %}
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-  const filter = document.getElementById('teacherSessionFilter');
-  const table = document.getElementById('teacherRecentSessionsTable');
-  if (filter && table) {
-    filter.addEventListener('change', () => {
-      const selected = filter.value;
-      table.querySelectorAll('tbody tr[data-session-state]').forEach((row) => {
-        const match = selected === 'all' || row.getAttribute('data-session-state') === selected;
-        row.style.display = match ? '' : 'none';
-      });
-    });
-  }
-});
-</script>
-{% endblock %}

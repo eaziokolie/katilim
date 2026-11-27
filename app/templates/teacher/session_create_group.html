@@ -99,21 +99,3 @@
   </div>
 </div>
 {% endblock %}
-
-{% block extra_js %}
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-  const select = document.getElementById('assignmentSelect');
-  const subjectInput = document.getElementById('sessionSubject');
-  if (select && subjectInput) {
-    select.addEventListener('change', () => {
-      const opt = select.options[select.selectedIndex];
-      const assignedSubject = opt ? opt.getAttribute('data-subject') : '';
-      if (assignedSubject && !subjectInput.value.trim()) {
-        subjectInput.value = assignedSubject;
-      }
-    });
-  }
-});
-</script>
-{% endblock %}
