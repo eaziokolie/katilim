@@ -19,18 +19,18 @@
   </div>
   <div class="card-body p-4">
     <form method="POST" enctype="multipart/form-data">
-      {{ csrf_token() }}
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
       <div class="mb-4">
         <label class="form-label fw-semibold">CSV File</label>
         <input type="file" name="csv_file" class="form-control" accept=".csv" required>
-        <div class="form-text">File must contain headers: username, email, first_name, last_name, student_index_number (group_name, year_of_study, password are optional)</div>
+        <div class="form-text">File must contain headers: username, email, first_name, last_name, student_index_number (course, academic_year, group_name, password are optional)</div>
       </div>
 
       <div class="alert alert-info">
         <i class="bi bi-info-circle me-1"></i>
         <strong>Required columns:</strong> username, email, first_name, last_name, student_index_number<br>
-        <strong>Optional columns:</strong> group_name, year_of_study, password (defaults to Student123!)
+        <strong>Optional columns:</strong> course, academic_year, group_name, password (defaults to Student123!)
       </div>
 
       <button type="submit" class="btn btn-primary px-4">

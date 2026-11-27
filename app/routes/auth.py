@@ -56,6 +56,9 @@ def register():
         return redirect(url_for('main.index'))
 
     form = StudentRegisterForm()
+    from app.services.academic_constants import get_available_courses, get_available_groups
+    form.course.choices = [(c, c) for c in get_available_courses()]
+    form.group_name.choices = [(g, g) for g in get_available_groups()]
     if form.validate_on_submit():
         user = User(
             username=form.username.data.strip().lower(),

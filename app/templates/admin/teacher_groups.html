@@ -40,9 +40,9 @@
           <label class="form-label fw-semibold small">Group</label>
           <select name="group_name" class="form-select" required>
             <option value="">-- Select Group --</option>
-            <option value="Group 1">Group 1</option>
-            <option value="Group 2">Group 2</option>
-            <option value="Group 3">Group 3</option>
+            {% for g in groups %}
+            <option value="{{ g }}">{{ g }}</option>
+            {% endfor %}
           </select>
         </div>
         <div class="mb-3">

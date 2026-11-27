@@ -63,7 +63,11 @@ def test_one_teacher_multiple_subjects_same_group_and_admin_settings(client, aut
     assert s_post.status_code == 200
     assert 'Institutional settings updated' in s_post.get_data(as_text=True)
 
-    # 3. Assign student1 to Software Engineering Year 1 Group 1 via /admin/groups -> auto-syncs Enrollment
+    # 3. Admin adds custom group 'Group 5' via /admin/groups/add and assigns student1 to Software Engineering Year 1 Group 5
+    add_g = client.post('/admin/groups/add', data={'group_name': 'Group 5'}, follow_redirects=True)
+    assert add_g.status_code == 200
+    assert 'Group 5' in add_g.get_data(as_text=True)
+
     with app.app_context():
         sp1 = StudentProfile.query.filter_by(student_index_number='11111').first()
         sp1_id = sp1.id
@@ -72,9 +76,10 @@ def test_one_teacher_multiple_subjects_same_group_and_admin_settings(client, aut
         'profile_id': sp1_id,
         'course': 'Software Engineering',
         'academic_year': '1',
-        'group_name': 'Group 1',
+        'group_name': 'Group 5',
     }, follow_redirects=True)
     assert g_res.status_code == 200
+    assert 'Group 5' in g_res.get_data(as_text=True)
 
     with app.app_context():
         enr = Enrollment.query.filter_by(student_id=sp1_id, course_id=se_course_id, is_active=True).first()

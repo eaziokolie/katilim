@@ -10,7 +10,14 @@ from app.models.attendance import AttendanceSession, AttendanceRecord, Correctio
 from app.models.audit import AuditLog, SystemSetting
 from app.forms.admin_forms import UserCreateForm, UserEditForm, TermForm, CourseForm, EnrollmentForm
 from app.routes.auth_decorators import admin_required
-from app.services.academic_constants import STANDARD_COURSES, STANDARD_YEARS, STANDARD_GROUPS
+from app.services.academic_constants import (
+    STANDARD_COURSES,
+    STANDARD_YEARS,
+    STANDARD_GROUPS,
+    get_available_courses,
+    get_available_groups,
+    add_available_group,
+)
 from app.services.attendance_service import sync_student_course_enrollment
 from app.services.audit_service import log_action
 
@@ -76,6 +83,10 @@ def users_list():
 @admin_bp.route('/users/new', methods=['GET', 'POST'])
 def user_create():
     form = UserCreateForm()
+    available_courses = get_available_courses()
+    available_groups = get_available_groups()
+    form.course.choices = [('', '-- None --')] + [(c, c) for c in available_courses]
+    form.group_name.choices = [('', '-- None --')] + [(g, g) for g in available_groups]
     if form.validate_on_submit():
         user = User(
             username=form.username.data.strip().lower(),
@@ -95,11 +106,11 @@ def user_create():
                 db.session.rollback()
                 flash(f"Student index number '{index_num}' already exists. Please use a unique value.", 'danger')
                 return render_template('admin/user_form.html', form=form, title='Add New User')
-            group = form.group_name.data.strip() if form.group_name.data in STANDARD_GROUPS else 'Group 1'
+            group = form.group_name.data.strip() if form.group_name.data in available_groups else 'Group 1'
             profile = StudentProfile(
                 user_id=user.id,
                 student_index_number=index_num,
-                course=form.course.data if form.course.data in STANDARD_COURSES else None,
+                course=form.course.data if form.course.data in available_courses else None,
                 academic_year=int(form.academic_year.data.split()[-1]) if form.academic_year.data and form.academic_year.data.split()[-1].isdigit() else 1,
                 group_name=group
             )
@@ -120,6 +131,10 @@ def user_create():
 def user_edit(user_id):
     user = db.get_or_404(User, user_id)
     form = UserEditForm(obj=user)
+    available_courses = get_available_courses()
+    available_groups = get_available_groups()
+    form.course.choices = [('', '-- None --')] + [(c, c) for c in available_courses]
+    form.group_name.choices = [('', '-- None --')] + [(g, g) for g in available_groups]
 
     if form.validate_on_submit():
         user.username = form.username.data.strip().lower()
@@ -294,13 +309,16 @@ def teacher_groups(teacher_id):
         flash('User is not a teacher.', 'danger')
         return redirect(url_for('admin.users_list'))
 
+    available_courses = get_available_courses()
+    available_groups = get_available_groups()
+
     if request.method == 'POST':
         course = request.form.get('course', '').strip()
         academic_year = request.form.get('academic_year', type=int)
         group_name = request.form.get('group_name', '').strip()
         subject = request.form.get('subject', '').strip() or None
 
-        if course in STANDARD_COURSES and academic_year in STANDARD_YEARS and group_name in STANDARD_GROUPS:
+        if course in available_courses and academic_year in STANDARD_YEARS and group_name in available_groups:
             existing = TeacherGroupAssignment.query.filter_by(
                 teacher_id=teacher.id, course=course, academic_year=academic_year, group_name=group_name, subject=subject
             ).first()
@@ -316,13 +334,13 @@ def teacher_groups(teacher_id):
             else:
                 flash('This assignment already exists.', 'warning')
         else:
-            flash('Please select a valid course, academic year (Year 1–4), and group (Group 1–3).', 'danger')
+            flash('Please select a valid course, academic year, and group.', 'danger')
         return redirect(url_for('admin.teacher_groups', teacher_id=teacher.id))
 
     assignments = TeacherGroupAssignment.query.filter_by(teacher_id=teacher.id).order_by(
         TeacherGroupAssignment.course, TeacherGroupAssignment.academic_year, TeacherGroupAssignment.group_name
     ).all()
-    return render_template('admin/teacher_groups.html', teacher=teacher, assignments=assignments, courses=STANDARD_COURSES)
+    return render_template('admin/teacher_groups.html', teacher=teacher, assignments=assignments, courses=available_courses, groups=available_groups)
 
 
 @admin_bp.route('/teachers/<int:teacher_id>/groups/<int:assignment_id>/remove', methods=['POST'])
@@ -416,12 +434,14 @@ def import_students():
             raw_group = (row.get('group_name') or 'Group 1').strip()
             raw_year = row.get('academic_year') or row.get('year_of_study') or 1
             raw_course = (row.get('course') or 'Information Technology').strip()
+            available_courses = get_available_courses()
+            available_groups = get_available_groups()
             profile = StudentProfile(
                 user_id=user.id,
                 student_index_number=(row.get('student_index_number') or '').strip() or f"STU{user.id:04d}",
-                course=raw_course if raw_course in STANDARD_COURSES else 'Information Technology',
+                course=raw_course if raw_course in available_courses else 'Information Technology',
                 academic_year=int(raw_year) if str(raw_year).isdigit() and int(raw_year) in STANDARD_YEARS else 1,
-                group_name=raw_group if raw_group in STANDARD_GROUPS else 'Group 1',
+                group_name=raw_group if raw_group in available_groups else 'Group 1',
                 year_of_study=int(raw_year) if str(raw_year).isdigit() and int(raw_year) in STANDARD_YEARS else 1
             )
             db.session.add(profile)
@@ -437,9 +457,25 @@ def import_students():
     return render_template('admin/import_students.html')
 
 
+@admin_bp.route('/groups/add', methods=['POST'])
+def add_group():
+    """Allow Admin to add any new group name dynamically."""
+    group_name = request.form.get('group_name', '').strip()
+    ok, msg = add_available_group(group_name)
+    if ok:
+        log_action('ADD_ACADEMIC_GROUP', details=f"Added academic group '{group_name}'.")
+        flash(msg, 'success')
+    else:
+        flash(msg, 'warning')
+    return redirect(url_for('admin.student_groups'))
+
+
 @admin_bp.route('/groups', methods=['GET', 'POST'])
 def student_groups():
     """Admin Student Group Management: filter, view rosters, and assign course/year/group."""
+    available_courses = get_available_courses()
+    available_groups = get_available_groups()
+
     if request.method == 'POST':
         profile_id = request.form.get('profile_id', type=int)
         course = request.form.get('course', '').strip()
@@ -447,8 +483,8 @@ def student_groups():
         group_name = request.form.get('group_name', '').strip()
 
         profile = db.get_or_404(StudentProfile, profile_id)
-        if course not in STANDARD_COURSES or academic_year not in STANDARD_YEARS or group_name not in STANDARD_GROUPS:
-            flash("Invalid assignment. Select a valid course, academic year (Year 1–4), and group (Group 1–3).", "danger")
+        if course not in available_courses or academic_year not in STANDARD_YEARS or group_name not in available_groups:
+            flash("Invalid assignment. Select a valid course, academic year, and group.", "danger")
         else:
             old_assignment = f"{profile.course} / Year {profile.academic_year} / {profile.group_name}"
             profile.course = course
@@ -482,11 +518,11 @@ def student_groups():
 
     query = StudentProfile.query.join(User).filter(User.role == UserRole.STUDENT.value)
 
-    if course_filter in STANDARD_COURSES:
+    if course_filter in available_courses:
         query = query.filter(StudentProfile.course == course_filter)
     if year_filter in STANDARD_YEARS:
         query = query.filter(StudentProfile.academic_year == year_filter)
-    if group_filter in STANDARD_GROUPS:
+    if group_filter in available_groups:
         query = query.filter(StudentProfile.group_name == group_filter)
     if search:
         like = f"%{search}%"
@@ -508,9 +544,9 @@ def student_groups():
     return render_template(
         'admin/student_groups.html',
         students=students,
-        courses=STANDARD_COURSES,
+        courses=available_courses,
         years=STANDARD_YEARS,
-        groups=STANDARD_GROUPS,
+        groups=available_groups,
         course_filter=course_filter,
         year_filter=year_filter,
         group_filter=group_filter,
