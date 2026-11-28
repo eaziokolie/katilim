@@ -11,9 +11,7 @@ from app.models.audit import AuditLog, SystemSetting
 from app.forms.admin_forms import UserCreateForm, UserEditForm, TermForm, CourseForm, EnrollmentForm
 from app.routes.auth_decorators import admin_required
 from app.services.academic_constants import (
-    STANDARD_COURSES,
     STANDARD_YEARS,
-    STANDARD_GROUPS,
     get_available_courses,
     get_available_years,
     get_available_groups,

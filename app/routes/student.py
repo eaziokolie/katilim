@@ -1,8 +1,8 @@
-from datetime import datetime, timezone, time as dt_time
-from flask import Blueprint, render_template, redirect, url_for, flash, abort, request, current_app
+from datetime import datetime
+from flask import Blueprint, render_template, redirect, url_for, flash, request, current_app
 from flask_login import login_required, current_user
 from app.ext import db, limiter
-from app.models.academic import Course, Enrollment, StudentProfile, TeacherGroupAssignment
+from app.models.academic import Enrollment, TeacherGroupAssignment
 from app.models.attendance import AttendanceRecord, AttendanceSession, AttendanceStatus, CorrectionRequest, CorrectionStatus, SessionStatus
 from app.forms.attendance_forms import CorrectionRequestForm, PinCheckinForm
 from app.routes.auth_decorators import student_required

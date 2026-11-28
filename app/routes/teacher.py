@@ -4,14 +4,13 @@ from flask import Blueprint, render_template, redirect, url_for, flash, request,
 from flask_login import login_required, current_user
 from app.ext import db
 from app.models.user import User
-from app.models.academic import Course, StudentProfile, Enrollment, AcademicTerm
+from app.models.academic import Course, StudentProfile, AcademicTerm
 from app.models.attendance import AttendanceSession, AttendanceRecord, CorrectionRequest, AttendanceStatus, SessionStatus, CorrectionStatus
-from app.forms.attendance_forms import AttendanceSessionForm, AttendanceRecordEditForm, CorrectionReviewForm, PinCheckinForm
+from app.forms.attendance_forms import AttendanceRecordEditForm, CorrectionReviewForm
 from app.routes.auth_decorators import teacher_required
 from app.services.attendance_service import (
     populate_session_records,
     calculate_course_overview,
-    mark_late_if_applicable,
     teacher_can_access_course,
     teacher_can_access_session,
 )

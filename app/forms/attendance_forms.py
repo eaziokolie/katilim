@@ -1,7 +1,7 @@
 from flask_wtf import FlaskForm
 from wtforms import StringField, SelectField, DateField, TimeField, IntegerField, TextAreaField, SubmitField
 from wtforms.validators import DataRequired, NumberRange, Length, Optional, Regexp
-from app.models.attendance import AttendanceStatus, SessionStatus, CorrectionStatus
+from app.models.attendance import AttendanceStatus, CorrectionStatus
 from app.services.academic_constants import STANDARD_YEARS, STANDARD_GROUPS
 
 

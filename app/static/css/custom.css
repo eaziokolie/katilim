@@ -859,22 +859,8 @@ footer {
   font-size: clamp(0.86rem, 1.15vw, 0.98rem);
   color: rgba(255, 255, 255, 0.82);
   line-height: 1.55;
-  margin-bottom: 1.35rem;
+  margin-bottom: 0;
   max-width: 38ch;
-}
-
-.apple-slide-brand-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: fit-content;
-  padding: 0.38rem 0.85rem;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #FFFFFF;
 }
 
 .apple-slide-split-media {
@@ -900,66 +886,7 @@ footer {
   object-position: center 65%;
 }
 
-/* Subtle Apple-style bottom glass caption for pure photography slides */
-.apple-slide-caption {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 2.25rem 2rem 1.5rem;
-  background: linear-gradient(180deg, rgba(13, 27, 42, 0) 0%, rgba(13, 27, 42, 0.82) 100%);
-  color: #FFFFFF;
-}
-
-.apple-slide-caption-title {
-  font-size: clamp(1.1rem, 2vw, 1.5rem);
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  margin-bottom: 0.25rem;
-}
-
-.apple-slide-caption-sub {
-  font-size: 0.9rem;
-  color: rgba(255, 255, 255, 0.86);
-  margin-bottom: 0;
-}
-
-/* Glassmorphic circular arrow buttons */
-.apple-gallery-arrow {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 5;
-  width: 44px;
-  height: 44px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  background: rgba(15, 23, 42, 0.44);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  color: #FFFFFF;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.15rem;
-  cursor: pointer;
-  transition: background-color 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
-}
-
-.apple-gallery-arrow:hover {
-  background: rgba(15, 23, 42, 0.72);
-  transform: translateY(-50%) scale(1.06);
-}
-
-.apple-gallery-arrow--prev {
-  left: 16px;
-}
-
-.apple-gallery-arrow--next {
-  right: 16px;
-}
-
-/* Apple-style pill indicators + play/pause control */
+/* Apple-style pill indicators */
 .apple-gallery-controls {
   display: flex;
   align-items: center;
@@ -1014,26 +941,6 @@ footer {
 @keyframes applePillProgress {
   from { width: 0%; }
   to { width: 100%; }
-}
-
-.apple-gallery-toggle {
-  width: 32px;
-  height: 32px;
-  border-radius: 999px;
-  border: 1px solid rgba(15, 23, 42, 0.14);
-  background: #FFFFFF;
-  color: #163A63;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.85rem;
-  cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease;
-}
-
-.apple-gallery-toggle:hover {
-  background: #F1F5F9;
-  border-color: #163A63;
 }
 
 /* Direct Portal Cards on Homepage */

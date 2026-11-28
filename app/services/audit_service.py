@@ -1,11 +1,11 @@
-from flask import request
+from flask import request, current_app
 from flask_login import current_user
 from app.ext import db
 from app.models.audit import AuditLog
 
 
 def log_action(action: str, target_type: str = None, target_id: str = None, details: str = None, user_id: int = None):
-    """Record an audit trail entry for accountability and thesis security verification."""
+    """Record an audit trail entry for accountability and security verification."""
     try:
         actor_id = user_id or (current_user.id if current_user and current_user.is_authenticated else None)
         ip = None
@@ -26,5 +26,4 @@ def log_action(action: str, target_type: str = None, target_id: str = None, deta
         db.session.commit()
     except Exception as e:
         db.session.rollback()
-        # In audit logging, failure to log should not crash main operation, but warning printed
-        print(f"[AuditLog Error] Could not write audit log: {e}")
+        current_app.logger.warning(f"[AuditLog Error] Could not write audit log: {e}")

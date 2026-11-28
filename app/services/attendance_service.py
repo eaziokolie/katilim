@@ -1,5 +1,5 @@
 from typing import Dict, List, Any
-from datetime import datetime, time as dt_time, timezone
+from datetime import datetime
 from app.ext import db
 from app.models.academic import Course, Enrollment, StudentProfile, TeacherGroupAssignment
 from app.models.attendance import AttendanceSession, AttendanceRecord, AttendanceStatus, SessionStatus

@@ -4,7 +4,7 @@ from flask import Blueprint, render_template, Response, abort, request
 from flask_login import login_required, current_user
 from app.ext import db
 from app.models.academic import Course, StudentProfile, TeacherGroupAssignment
-from app.models.attendance import AttendanceRecord, AttendanceSession, AttendanceStatus
+from app.models.attendance import AttendanceRecord, AttendanceSession
 from app.services.attendance_service import calculate_course_overview, calculate_student_course_attendance, teacher_can_access_course
 from app.services.audit_service import log_action
 
