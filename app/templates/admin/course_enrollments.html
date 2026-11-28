@@ -15,21 +15,65 @@
 </div>
 
 <div class="row g-4">
-  <!-- Enroll Student Card -->
-  <div class="col-lg-4">
+  <!-- Enrollment Controls Column -->
+  <div class="col-lg-4 d-flex flex-column gap-4">
+    <!-- Bulk Enroll by Year & Group -->
     <div class="card p-4">
-      <h5 class="fw-bold mb-3"><i class="bi bi-person-plus text-primary me-2"></i>Enroll Student</h5>
+      <h5 class="fw-bold mb-1"><i class="bi bi-people-fill text-primary me-2"></i>Enroll by Year &amp; Group</h5>
+      <p class="text-muted small mb-3">Enroll all students in a specific academic year and group at once.</p>
+      <form method="POST" action="{{ url_for('admin.course_enroll_group', course_id=course.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="mb-3">
+          <label for="enrollYear" class="form-label fw-semibold small">Academic Year</label>
+          <select id="enrollYear" name="academic_year" class="form-select form-select-sm" required>
+            <option value="">-- Select Year --</option>
+            {% for y in years %}
+              <option value="{{ y }}">Year {{ y }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label for="enrollGroup" class="form-label fw-semibold small">Group</label>
+          <select id="enrollGroup" name="group_name" class="form-select form-select-sm" required>
+            <option value="">-- Select Group --</option>
+            {% for g in groups %}
+              <option value="{{ g }}">{{ g }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label for="enrollProgram" class="form-label fw-semibold small">Student Program (optional)</label>
+          <select id="enrollProgram" name="program_course" class="form-select form-select-sm">
+            <option value="">All Programs</option>
+            {% for c in available_courses %}
+              <option value="{{ c }}" {{ 'selected' if c == course.name else '' }}>{{ c }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100">
+          <i class="bi bi-people me-1"></i> Enroll Entire Group
+        </button>
+      </form>
+    </div>
+
+    <!-- Enroll Individual Student -->
+    <div class="card p-4">
+      <h5 class="fw-bold mb-3"><i class="bi bi-person-plus text-primary me-2"></i>Enroll Individual Student</h5>
       {% if available_students %}
         <form method="POST">
           {{ form.hidden_tag() }}
 
           <div class="mb-3">
-            {{ form.student_id.label(class="form-label fw-semibold") }}
-            {{ form.student_id(class="form-select") }}
+            {{ form.student_id.label(class="form-label fw-semibold small") }}
+            {{ form.student_id(class="form-select form-select-sm") }}
           </div>
 
-          <button type="submit" class="btn btn-primary w-100">
-            <i class="bi bi-check2-circle me-1"></i> Enroll in Course
+          <button type="submit" class="btn btn-outline-primary w-100">
+            <i class="bi bi-check2-circle me-1"></i> Enroll Student
           </button>
         </form>
       {% else %}
@@ -64,7 +108,11 @@
               <tr>
                 <td><code>{{ enr.student_profile.student_index_number }}</code></td>
                 <td class="fw-bold">{{ enr.student_profile.user.full_name }}</td>
-                <td><span class="badge bg-light text-secondary border">{{ enr.student_profile.group_name }}</span></td>
+                <td>
+                  <span class="badge bg-light text-secondary border">
+                    {% if enr.student_profile.academic_year %}Year {{ enr.student_profile.academic_year }} &bull; {% endif %}{{ enr.student_profile.group_name }}
+                  </span>
+                </td>
                 <td class="text-muted small">{{ enr.enrolled_at.strftime('%Y-%m-%d') }}</td>
                 <td class="text-end">
                   <form method="POST" action="{{ url_for('admin.course_unenroll', course_id=course.id, enrollment_id=enr.id) }}" class="d-inline">

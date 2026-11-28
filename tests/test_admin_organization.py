@@ -96,3 +96,62 @@ def test_audit_logs_filters(client, auth, app):
     res_none = client.get('/admin/audit-logs?search=nonexistent_audit_xyz_999')
     assert res_none.status_code == 200
     assert b"No audit trail logs recorded yet." in res_none.data
+
+
+def test_course_bulk_enroll_by_year_and_group(client, auth, app):
+    from app.models.academic import AcademicTerm, Course, Enrollment, StudentProfile
+    from app.models.user import UserRole
+
+    auth.login('test_admin', 'AdminPass123!')
+    with app.app_context():
+        term = AcademicTerm.query.first()
+        teacher = User.query.filter_by(username='test_teacher1').first()
+        new_course = Course(
+            code='NEW201',
+            name='Software Engineering',
+            term_id=term.id,
+            teacher_id=teacher.id,
+        )
+        db.session.add(new_course)
+
+        # Add two students in Year 2, Group 3 and one in Year 1, Group 1
+        u_a = User(username='bulk_a', email='bulk_a@test.com', first_name='Bulk', last_name='One', role=UserRole.STUDENT.value)
+        u_a.set_password('Student123!')
+        u_b = User(username='bulk_b', email='bulk_b@test.com', first_name='Bulk', last_name='Two', role=UserRole.STUDENT.value)
+        u_b.set_password('Student123!')
+        u_c = User(username='bulk_c', email='bulk_c@test.com', first_name='Bulk', last_name='Other', role=UserRole.STUDENT.value)
+        u_c.set_password('Student123!')
+        db.session.add_all([u_a, u_b, u_c])
+        db.session.flush()
+
+        sp_a = StudentProfile(user_id=u_a.id, student_index_number='88001', course='Software Engineering', academic_year=2, group_name='Group 3')
+        sp_b = StudentProfile(user_id=u_b.id, student_index_number='88002', course='Software Engineering', academic_year=2, group_name='Group 3')
+        sp_c = StudentProfile(user_id=u_c.id, student_index_number='88003', course='Software Engineering', academic_year=1, group_name='Group 1')
+        db.session.add_all([sp_a, sp_b, sp_c])
+        db.session.commit()
+
+        cid = new_course.id
+        sp_a_id, sp_b_id, sp_c_id = sp_a.id, sp_b.id, sp_c.id
+
+    # Bulk enroll Year 2 + Group 3
+    res = client.post(f'/admin/courses/{cid}/enroll-group', data={
+        'academic_year': 2,
+        'group_name': 'Group 3',
+        'program_course': 'Software Engineering',
+    }, follow_redirects=True)
+    assert res.status_code == 200
+    assert b"Enrolled 2 students from Year 2 / Group 3" in res.data
+
+    with app.app_context():
+        enrolled_ids = {e.student_id for e in Enrollment.query.filter_by(course_id=cid).all()}
+        assert sp_a_id in enrolled_ids
+        assert sp_b_id in enrolled_ids
+        assert sp_c_id not in enrolled_ids
+
+    # Individual enrollment still works for the remaining student
+    res_ind = client.post(f'/admin/courses/{cid}/enroll', data={
+        'student_id': sp_c_id,
+    }, follow_redirects=True)
+    assert res_ind.status_code == 200
+    with app.app_context():
+        assert Enrollment.query.filter_by(course_id=cid, student_id=sp_c_id).first() is not None

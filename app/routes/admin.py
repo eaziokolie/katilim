@@ -363,7 +363,80 @@ def course_enrollments(course_id):
         return redirect(url_for('admin.course_enrollments', course_id=course.id))
 
     enrollments = course.enrollments.all()
-    return render_template('admin/course_enrollments.html', course=course, enrollments=enrollments, form=form, available_students=available_students)
+    return render_template(
+        'admin/course_enrollments.html',
+        course=course,
+        enrollments=enrollments,
+        form=form,
+        available_students=available_students,
+        years=STANDARD_YEARS,
+        groups=get_available_groups(),
+        available_courses=get_available_courses(),
+    )
+
+
+@admin_bp.route('/courses/<int:course_id>/enroll-group', methods=['POST'])
+def course_enroll_group(course_id):
+    """Bulk enroll all students matching a specific Academic Year and Group (and optional program) into a course."""
+    course = db.get_or_404(Course, course_id)
+    academic_year = request.form.get('academic_year', type=int)
+    group_name = request.form.get('group_name', '').strip()
+    program_course = request.form.get('program_course', '').strip()
+
+    available_groups = get_available_groups()
+    if academic_year not in STANDARD_YEARS or group_name not in available_groups:
+        flash("Please select a valid academic year and group.", "danger")
+        return redirect(url_for('admin.course_enrollments', course_id=course.id))
+
+    query = StudentProfile.query.filter_by(
+        academic_year=academic_year,
+        group_name=group_name,
+    )
+    if program_course:
+        query = query.filter(StudentProfile.course == program_course)
+
+    matching_students = query.all()
+    if not matching_students:
+        scope_label = f"{program_course} / " if program_course else ""
+        flash(f"No students found in {scope_label}Year {academic_year} / {group_name}.", "warning")
+        return redirect(url_for('admin.course_enrollments', course_id=course.id))
+
+    existing_map = {e.student_id: e for e in course.enrollments.all()}
+    enrolled_count = 0
+    already_count = 0
+
+    for sp in matching_students:
+        existing = existing_map.get(sp.id)
+        if existing:
+            if not existing.is_active:
+                existing.is_active = True
+                enrolled_count += 1
+            else:
+                already_count += 1
+        else:
+            db.session.add(Enrollment(student_id=sp.id, course_id=course.id, is_active=True))
+            enrolled_count += 1
+
+    db.session.commit()
+    log_action(
+        'BULK_ENROLL_GROUP',
+        target_type='Course',
+        target_id=course.id,
+        details=f"Enrolled {enrolled_count} student(s) from Year {academic_year} {group_name}"
+                + (f" ({program_course})" if program_course else "")
+                + f" into {course.code} ({already_count} already enrolled)."
+    )
+
+    if enrolled_count > 0:
+        flash(
+            f"Enrolled {enrolled_count} student{'s' if enrolled_count != 1 else ''} from Year {academic_year} / {group_name} into {course.code}"
+            + (f" ({already_count} already enrolled)." if already_count else "."),
+            "success"
+        )
+    else:
+        flash(f"All {already_count} students in Year {academic_year} / {group_name} are already enrolled in {course.code}.", "info")
+
+    return redirect(url_for('admin.course_enrollments', course_id=course.id))
 
 
 @admin_bp.route('/courses/<int:course_id>/unenroll/<int:enrollment_id>', methods=['POST'])
