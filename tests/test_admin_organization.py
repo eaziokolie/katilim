@@ -193,3 +193,32 @@ def test_only_admin_created_courses_appear_in_dropdowns(client, auth, app):
     assert 'Mechanical Engineering' not in reg_html
     assert 'Logistics' not in reg_html
     assert 'Year 4' not in reg_html
+
+
+def test_admin_toggle_user_status(client, auth, app):
+    auth.login('test_admin', 'AdminPass123!')
+    with app.app_context():
+        stu = User.query.filter_by(username='test_stu1').first()
+        admin = User.query.filter_by(username='test_admin').first()
+        stu_id, admin_id = stu.id, admin.id
+
+    # Deactivate student
+    res = client.post(f'/admin/users/{stu_id}/toggle-status', follow_redirects=True)
+    assert res.status_code == 200
+    assert b"deactivated" in res.data
+    with app.app_context():
+        assert db.session.get(User, stu_id).is_active is False
+
+    # Re-activate student
+    res2 = client.post(f'/admin/users/{stu_id}/toggle-status', follow_redirects=True)
+    assert res2.status_code == 200
+    assert b"activated" in res2.data
+    with app.app_context():
+        assert db.session.get(User, stu_id).is_active is True
+
+    # Cannot deactivate own admin account
+    res_self = client.post(f'/admin/users/{admin_id}/toggle-status', follow_redirects=True)
+    assert res_self.status_code == 200
+    assert b"cannot deactivate your own" in res_self.data
+    with app.app_context():
+        assert db.session.get(User, admin_id).is_active is True
