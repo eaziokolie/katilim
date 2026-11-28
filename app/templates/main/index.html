@@ -102,13 +102,109 @@
             </div>
           </div>
         </div>
+
+        <!-- Slide 5: Funny Meme 1 (7:50 AM for an 8:00 AM class) -->
+        <div class="apple-gallery-slide">
+          <div class="apple-slide-frame">
+            <div class="apple-slide-split">
+              <div class="apple-slide-split-copy">
+                <div class="apple-slide-eyebrow">7:50 AM &bull; 8:00 AM Lecture</div>
+                <h2 class="apple-slide-split-title">Ah, here we go again.</h2>
+                <p class="apple-slide-split-desc">
+                  Ten minutes until the lecturer closes the 4-digit PIN. At least checking in on KATILIM takes 5 seconds once you sprint through the door.
+                </p>
+                <span class="apple-slide-brand-pill">
+                  <i class="bi bi-check2-square"></i> KATILIM &bull; Attendance made easy
+                </span>
+              </div>
+              <div class="apple-slide-split-media">
+                <img
+                  src="{{ url_for('static', filename='img/slides/meme2.jpg') }}"
+                  alt="Waking up at 7:50 AM for an 8:00 AM lecture"
+                >
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Slide 6: Funny Meme 2 (Graduation Math 74.9%) -->
+        <div class="apple-gallery-slide">
+          <div class="apple-slide-frame">
+            <div class="apple-slide-split">
+              <div class="apple-slide-split-media">
+                <img
+                  src="{{ url_for('static', filename='img/slides/meme1.jpg') }}"
+                  alt="Graduation cap attendance meme"
+                >
+              </div>
+              <div class="apple-slide-split-copy">
+                <div class="apple-slide-eyebrow">Graduation Math</div>
+                <h2 class="apple-slide-split-title">&ldquo;I&rsquo;ll just skip this one lecture.&rdquo;</h2>
+                <p class="apple-slide-split-desc">
+                  You realizing you needed 75% attendance and finished at 74.9%. Don&rsquo;t let one snooze button stand between you and that cap.
+                </p>
+                <span class="apple-slide-brand-pill">
+                  <i class="bi bi-check2-square"></i> KATILIM &bull; Attendance made easy
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Slide 7: Funny Meme 3 (Library Squad 100% Attendance) -->
+        <div class="apple-gallery-slide">
+          <div class="apple-slide-frame apple-slide-frame--light">
+            <div class="apple-slide-split apple-slide-split--light">
+              <div class="apple-slide-split-copy">
+                <div class="apple-slide-eyebrow">100% Attendance Energy</div>
+                <h2 class="apple-slide-split-title">&ldquo;Who actually goes to Friday morning class?&rdquo;</h2>
+                <p class="apple-slide-split-desc">
+                  People with zero attendance disputes and full peace of mind before exams. Show up with the squad, drop the PIN, stay untouchable.
+                </p>
+                <span class="apple-slide-brand-pill">
+                  <i class="bi bi-check2-square"></i> KATILIM &bull; Attendance made easy
+                </span>
+              </div>
+              <div class="apple-slide-split-media">
+                <img
+                  src="{{ url_for('static', filename='img/slides/meme3.jpg') }}"
+                  alt="Student group locked in at the library"
+                >
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Slide 8: Funny Meme 4 (Empty Chair / One Unchecked Box) -->
+        <div class="apple-gallery-slide">
+          <div class="apple-slide-frame apple-slide-frame--light">
+            <div class="apple-slide-split apple-slide-split--light">
+              <div class="apple-slide-split-media">
+                <img
+                  src="{{ url_for('static', filename='img/slides/meme4.jpg') }}"
+                  alt="Empty classroom chair with one missing attendance checkmark"
+                >
+              </div>
+              <div class="apple-slide-split-copy">
+                <div class="apple-slide-eyebrow">One Empty Box</div>
+                <h2 class="apple-slide-split-title">Your chair misses you.</h2>
+                <p class="apple-slide-split-desc">
+                  Four checkmarks down, one giant red circle to go. And if you really were there when it marked Absent, send a dispute before finals week.
+                </p>
+                <span class="apple-slide-brand-pill">
+                  <i class="bi bi-check2-square"></i> KATILIM &bull; Attendance made easy
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
     <!-- Apple-style Progress Pill Dots -->
     <div class="apple-gallery-controls">
       <div class="apple-gallery-dots" role="tablist" aria-label="Slide navigation">
-        {% for idx in range(4) %}
+        {% for idx in range(8) %}
           <button
             type="button"
             class="apple-gallery-dot {{ 'is-active' if idx == 0 else '' }}"
