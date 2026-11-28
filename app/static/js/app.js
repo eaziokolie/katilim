@@ -24,6 +24,11 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Print Report buttons (CSP-safe replacement for inline onclick="window.print()")
+  document.querySelectorAll('[data-print-report]').forEach((btn) => {
+    btn.addEventListener('click', () => window.print());
+  });
+
   // Confirmation dialogs for destructive actions
   document.querySelectorAll('[data-confirm]').forEach((el) => {
     el.addEventListener('click', (e) => {
