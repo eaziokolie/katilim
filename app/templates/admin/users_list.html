@@ -3,14 +3,25 @@
 {% block title %}User Management — KATILIM{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
   <div>
     <h2 class="fw-bold mb-1">User Management</h2>
-    <p class="text-muted small mb-0">Create, edit, and deactivate system accounts</p>
+    <p class="text-muted small mb-0">Create, edit, filter, and manage student, teacher, and administrator accounts</p>
   </div>
-  <a href="{{ url_for('admin.user_create') }}" class="btn btn-primary">
-    <i class="bi bi-person-plus-fill me-1"></i> Add New User
-  </a>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('admin.student_groups') }}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-diagram-3 me-1"></i> Student Groups
+    </a>
+    <a href="{{ url_for('admin.teacher_assignments') }}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-person-workspace me-1"></i> Teacher Assignments
+    </a>
+    <a href="{{ url_for('admin.import_students') }}" class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-file-earmark-arrow-up me-1"></i> Import CSV
+    </a>
+    <a href="{{ url_for('admin.user_create') }}" class="btn btn-primary btn-sm">
+      <i class="bi bi-person-plus-fill me-1"></i> Add New User
+    </a>
+  </div>
 </div>
 
 <!-- Search & Combined Filters -->

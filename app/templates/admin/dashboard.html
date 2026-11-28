@@ -1,21 +1,24 @@
 {% extends "base.html" %}
 
-{% block title %}Administration Dashboard — WSB Merito University{% endblock %}
+{% block title %}Administration Overview — KATILIM{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2">
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4 border-bottom pb-3">
   <div>
     <h3 class="fw-bold mb-1">Administrative Overview</h3>
     <div class="text-secondary small">
       Active Term: <strong>{{ current_term.name if current_term else 'Winter Term 2026/2027' }}</strong> &bull; System Role: <strong>Administrator</strong>
     </div>
   </div>
-  <div class="d-flex gap-2">
+  <div class="d-flex flex-wrap gap-2">
     <a href="{{ url_for('admin.user_create') }}" class="btn btn-primary btn-sm">
       <i class="bi bi-person-plus me-1"></i> New User
     </a>
-    <a href="{{ url_for('admin.courses') }}" class="btn btn-outline-secondary btn-sm">
-      <i class="bi bi-journal-plus me-1"></i> Course Catalog
+    <a href="{{ url_for('admin.import_students') }}" class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-file-earmark-arrow-up me-1"></i> Import Students
+    </a>
+    <a href="{{ url_for('admin.sessions_list') }}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-calendar-check me-1"></i> Attendance Sessions
     </a>
   </div>
 </div>
@@ -23,34 +26,165 @@
 <!-- Key Institutional Metrics -->
 <div class="row g-3 mb-4">
   <div class="col-sm-6 col-xl-3">
-    <div class="card p-3 border">
-      <span class="text-secondary small d-block">Total Registered Users</span>
-      <h3 class="fw-bold mb-0 text-dark">{{ stats.total_users }}</h3>
-      <span class="text-muted small">{{ stats.students_count }} Students &bull; {{ stats.teachers_count }} Teachers</span>
+    <div class="card p-3 border h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <span class="text-secondary small d-block">Total Registered Users</span>
+          <h3 class="fw-bold mb-1 text-dark">{{ stats.total_users }}</h3>
+          <span class="text-muted small">{{ stats.students_count }} Students &bull; {{ stats.teachers_count }} Teachers</span>
+        </div>
+        <i class="bi bi-people fs-4 text-primary opacity-75"></i>
+      </div>
+      <div class="mt-2 pt-2 border-top">
+        <a href="{{ url_for('admin.users_list') }}" class="small text-decoration-none fw-semibold">Manage Accounts &rarr;</a>
+      </div>
     </div>
   </div>
 
   <div class="col-sm-6 col-xl-3">
-    <div class="card p-3 border">
-      <span class="text-secondary small d-block">Active Courses</span>
-      <h3 class="fw-bold mb-0 text-dark">{{ stats.courses_count }}</h3>
-      <span class="text-muted small">Current term curriculum</span>
+    <div class="card p-3 border h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <span class="text-secondary small d-block">Active Courses</span>
+          <h3 class="fw-bold mb-1 text-dark">{{ stats.courses_count }}</h3>
+          <span class="text-muted small">{{ stats.teacher_assignments_count }} Teacher Group Assignments</span>
+        </div>
+        <i class="bi bi-journal-bookmark fs-4 text-primary opacity-75"></i>
+      </div>
+      <div class="mt-2 pt-2 border-top">
+        <a href="{{ url_for('admin.courses') }}" class="small text-decoration-none fw-semibold">Open Course Catalog &rarr;</a>
+      </div>
     </div>
   </div>
 
   <div class="col-sm-6 col-xl-3">
-    <div class="card p-3 border">
-      <span class="text-secondary small d-block">Total Sessions Recorded</span>
-      <h3 class="fw-bold mb-0 text-dark">{{ stats.sessions_count }}</h3>
-      <a href="{{ url_for('admin.sessions_list') }}" class="small text-decoration-none">Manage Sessions &rarr;</a>
+    <div class="card p-3 border h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <span class="text-secondary small d-block">Total Sessions Recorded</span>
+          <h3 class="fw-bold mb-1 text-dark">{{ stats.sessions_count }}</h3>
+          <span class="text-muted small">Across all courses &amp; teachers</span>
+        </div>
+        <i class="bi bi-calendar-check fs-4 text-primary opacity-75"></i>
+      </div>
+      <div class="mt-2 pt-2 border-top">
+        <a href="{{ url_for('admin.sessions_list') }}" class="small text-decoration-none fw-semibold">Manage Sessions &rarr;</a>
+      </div>
     </div>
   </div>
 
   <div class="col-sm-6 col-xl-3">
-    <div class="card p-3 border">
-      <span class="text-secondary small d-block">Correction Disputes</span>
-      <h3 class="fw-bold mb-0 text-dark">{{ stats.pending_corrections }}</h3>
-      <span class="text-muted small">Pending teacher review</span>
+    <div class="card p-3 border h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <span class="text-secondary small d-block">Correction Disputes</span>
+          <h3 class="fw-bold mb-1 {{ 'text-danger' if stats.pending_corrections > 0 else 'text-dark' }}">{{ stats.pending_corrections }}</h3>
+          <span class="text-muted small">Pending teacher review</span>
+        </div>
+        <i class="bi bi-clock-history fs-4 text-secondary opacity-75"></i>
+      </div>
+      <div class="mt-2 pt-2 border-top">
+        <a href="{{ url_for('admin.audit_logs') }}" class="small text-decoration-none fw-semibold">View Audit Trail &rarr;</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Organized Administration Directory -->
+<div class="row g-3 mb-4">
+  <!-- People & Groups -->
+  <div class="col-lg-4">
+    <div class="card border h-100 shadow-sm">
+      <div class="card-header bg-white py-2">
+        <span class="fw-bold text-dark"><i class="bi bi-people text-primary me-2"></i>People &amp; Group Assignments</span>
+      </div>
+      <div class="list-group list-group-flush">
+        <a href="{{ url_for('admin.users_list') }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2">
+          <div>
+            <div class="fw-semibold small text-dark">User Accounts</div>
+            <div class="text-muted" style="font-size: 0.78rem;">Filter &amp; manage students, teachers, and admins</div>
+          </div>
+          <i class="bi bi-chevron-right text-muted small"></i>
+        </a>
+        <a href="{{ url_for('admin.student_groups') }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2">
+          <div>
+            <div class="fw-semibold small text-dark">Student Group Assignments</div>
+            <div class="text-muted" style="font-size: 0.78rem;">Assign students to courses, years, groups &amp; add groups</div>
+          </div>
+          <i class="bi bi-chevron-right text-muted small"></i>
+        </a>
+        <a href="{{ url_for('admin.teacher_assignments') }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2">
+          <div>
+            <div class="fw-semibold small text-dark">Teacher Group Assignments</div>
+            <div class="text-muted" style="font-size: 0.78rem;">Assign teachers to courses, years, groups &amp; subjects</div>
+          </div>
+          <i class="bi bi-chevron-right text-muted small"></i>
+        </a>
+        <a href="{{ url_for('admin.import_students') }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2">
+          <div>
+            <div class="fw-semibold small text-dark">Bulk Import Students (CSV)</div>
+            <div class="text-muted" style="font-size: 0.78rem;">Upload student rosters with course, year &amp; group</div>
+          </div>
+          <i class="bi bi-chevron-right text-muted small"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Academics & Attendance -->
+  <div class="col-lg-4">
+    <div class="card border h-100 shadow-sm">
+      <div class="card-header bg-white py-2">
+        <span class="fw-bold text-dark"><i class="bi bi-journal-bookmark text-primary me-2"></i>Academics &amp; Attendance</span>
+      </div>
+      <div class="list-group list-group-flush">
+        <a href="{{ url_for('admin.courses') }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2">
+          <div>
+            <div class="fw-semibold small text-dark">Course Catalog &amp; Rosters</div>
+            <div class="text-muted" style="font-size: 0.78rem;">Create courses, manage enrollments &amp; open reports</div>
+          </div>
+          <i class="bi bi-chevron-right text-muted small"></i>
+        </a>
+        <a href="{{ url_for('admin.sessions_list') }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2">
+          <div>
+            <div class="fw-semibold small text-dark">Attendance Sessions</div>
+            <div class="text-muted" style="font-size: 0.78rem;">Filter, inspect, or delete any teacher's sessions</div>
+          </div>
+          <i class="bi bi-chevron-right text-muted small"></i>
+        </a>
+        <a href="{{ url_for('admin.terms') }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2">
+          <div>
+            <div class="fw-semibold small text-dark">Academic Terms</div>
+            <div class="text-muted" style="font-size: 0.78rem;">Configure active semesters &amp; term date ranges</div>
+          </div>
+          <i class="bi bi-chevron-right text-muted small"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- System & Governance -->
+  <div class="col-lg-4">
+    <div class="card border h-100 shadow-sm">
+      <div class="card-header bg-white py-2">
+        <span class="fw-bold text-dark"><i class="bi bi-shield-check text-primary me-2"></i>System &amp; Governance</span>
+      </div>
+      <div class="list-group list-group-flush">
+        <a href="{{ url_for('admin.audit_logs') }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2">
+          <div>
+            <div class="fw-semibold small text-dark">System Audit Logs</div>
+            <div class="text-muted" style="font-size: 0.78rem;">Search &amp; filter security events and admin actions</div>
+          </div>
+          <i class="bi bi-chevron-right text-muted small"></i>
+        </a>
+        <a href="{{ url_for('admin.settings') }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2">
+          <div>
+            <div class="fw-semibold small text-dark">Institutional Settings</div>
+            <div class="text-muted" style="font-size: 0.78rem;">University metadata &amp; attendance policy thresholds</div>
+          </div>
+          <i class="bi bi-chevron-right text-muted small"></i>
+        </a>
+      </div>
     </div>
   </div>
 </div>
@@ -70,7 +204,7 @@
               <th>Code</th>
               <th>Course Name</th>
               <th>Assigned Instructor</th>
-              <th class="text-end">Roster</th>
+              <th class="text-end">Quick Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -79,9 +213,12 @@
                 <td><span class="badge bg-secondary">{{ course.code }}</span></td>
                 <td class="fw-semibold">{{ course.name }}</td>
                 <td>{{ course.teacher.full_name if course.teacher else 'Unassigned' }}</td>
-                <td class="text-end">
+                <td class="text-end text-nowrap">
                   <a href="{{ url_for('admin.course_enrollments', course_id=course.id) }}" class="btn btn-outline-secondary btn-sm">
                     {{ course.enrollments.count() }} Students
+                  </a>
+                  <a href="{{ url_for('reports.course_report', course_id=course.id) }}" class="btn btn-outline-primary btn-sm ms-1" title="Course Report">
+                    <i class="bi bi-bar-chart-fill"></i>
                   </a>
                 </td>
               </tr>

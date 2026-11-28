@@ -39,7 +39,8 @@ def dashboard():
         'teachers_count': User.query.filter_by(role=UserRole.TEACHER.value).count(),
         'courses_count': Course.query.filter_by(is_active=True).count(),
         'sessions_count': AttendanceSession.query.count(),
-        'pending_corrections': CorrectionRequest.query.filter_by(status='pending').count()
+        'pending_corrections': CorrectionRequest.query.filter_by(status='pending').count(),
+        'teacher_assignments_count': TeacherGroupAssignment.query.count(),
     }
     recent_logs = AuditLog.query.order_by(AuditLog.created_at.desc()).limit(8).all()
     recent_courses = Course.query.order_by(Course.created_at.desc()).limit(5).all()
@@ -382,8 +383,161 @@ def course_unenroll(course_id, enrollment_id):
 @admin_bp.route('/audit-logs')
 def audit_logs():
     page = request.args.get('page', 1, type=int)
-    logs_pagination = AuditLog.query.order_by(AuditLog.created_at.desc()).paginate(page=page, per_page=20)
-    return render_template('admin/audit_logs.html', logs=logs_pagination)
+    action_filter = request.args.get('action', '').strip()
+    search = request.args.get('search', '').strip()
+
+    query = AuditLog.query.outerjoin(User, User.id == AuditLog.user_id)
+    if action_filter:
+        query = query.filter(AuditLog.action == action_filter)
+    if search:
+        like = f"%{search}%"
+        query = query.filter(or_(
+            AuditLog.action.ilike(like),
+            AuditLog.details.ilike(like),
+            AuditLog.target_type.ilike(like),
+            AuditLog.ip_address.ilike(like),
+            User.username.ilike(like),
+            User.first_name.ilike(like),
+            User.last_name.ilike(like),
+        ))
+
+    logs_pagination = query.order_by(AuditLog.created_at.desc()).paginate(page=page, per_page=20)
+    distinct_actions = [
+        row[0] for row in db.session.query(AuditLog.action).distinct().order_by(AuditLog.action.asc()).all()
+        if row[0]
+    ]
+    return render_template(
+        'admin/audit_logs.html',
+        logs=logs_pagination,
+        actions=distinct_actions,
+        action_filter=action_filter,
+        search=search,
+    )
+
+
+@admin_bp.route('/teacher-assignments', methods=['GET', 'POST'])
+def teacher_assignments():
+    """Unified Admin hub to view, filter, create, and remove all Teacher Group Assignments."""
+    available_courses = get_available_courses()
+    available_groups = get_available_groups()
+    teachers = User.query.filter_by(role=UserRole.TEACHER.value).order_by(
+        User.last_name.asc(), User.first_name.asc()
+    ).all()
+
+    if request.method == 'POST':
+        teacher_id = request.form.get('teacher_id', type=int)
+        course = request.form.get('course', '').strip()
+        academic_year = request.form.get('academic_year', type=int)
+        group_name = request.form.get('group_name', '').strip()
+        subject = request.form.get('subject', '').strip() or None
+
+        teacher = db.session.get(User, teacher_id) if teacher_id else None
+        if not teacher or teacher.role != UserRole.TEACHER.value:
+            flash('Please select a valid teacher.', 'danger')
+        elif course not in available_courses or academic_year not in STANDARD_YEARS or group_name not in available_groups:
+            flash('Please select a valid course, academic year, and group.', 'danger')
+        else:
+            existing = TeacherGroupAssignment.query.filter_by(
+                teacher_id=teacher.id,
+                course=course,
+                academic_year=academic_year,
+                group_name=group_name,
+                subject=subject,
+            ).first()
+            if existing:
+                flash('This teacher assignment already exists.', 'warning')
+            else:
+                assignment = TeacherGroupAssignment(
+                    teacher_id=teacher.id,
+                    course=course,
+                    academic_year=academic_year,
+                    group_name=group_name,
+                    subject=subject,
+                )
+                db.session.add(assignment)
+                db.session.commit()
+                log_action(
+                    'ASSIGN_TEACHER_GROUP',
+                    target_type='TeacherGroupAssignment',
+                    target_id=assignment.id,
+                    details=f"Assigned {teacher.username} to {course} Year {academic_year} {group_name}"
+                            + (f" ({subject})" if subject else "") + "."
+                )
+                flash(
+                    f"Assigned {teacher.full_name} to {course} / Year {academic_year} / {group_name}"
+                    + (f" ({subject})" if subject else "") + ".",
+                    'success'
+                )
+        return redirect(url_for('admin.teacher_assignments'))
+
+    teacher_filter = request.args.get('teacher_id', type=int)
+    course_filter = request.args.get('course', '').strip()
+    year_filter = request.args.get('academic_year', type=int)
+    group_filter = request.args.get('group_name', '').strip()
+    subject_filter = request.args.get('subject', '').strip()
+    page = request.args.get('page', 1, type=int)
+
+    query = TeacherGroupAssignment.query.join(User, User.id == TeacherGroupAssignment.teacher_id)
+    if teacher_filter:
+        query = query.filter(TeacherGroupAssignment.teacher_id == teacher_filter)
+    if course_filter:
+        query = query.filter(TeacherGroupAssignment.course == course_filter)
+    if year_filter in STANDARD_YEARS:
+        query = query.filter(TeacherGroupAssignment.academic_year == year_filter)
+    if group_filter:
+        query = query.filter(TeacherGroupAssignment.group_name == group_filter)
+    if subject_filter:
+        like = f"%{subject_filter}%"
+        query = query.filter(or_(
+            TeacherGroupAssignment.subject.ilike(like),
+            User.first_name.ilike(like),
+            User.last_name.ilike(like),
+        ))
+
+    pagination = query.order_by(
+        TeacherGroupAssignment.course.asc(),
+        TeacherGroupAssignment.academic_year.asc(),
+        TeacherGroupAssignment.group_name.asc(),
+        User.last_name.asc(),
+    ).paginate(page=page, per_page=20)
+
+    return render_template(
+        'admin/teacher_assignments.html',
+        assignments=pagination.items,
+        pagination=pagination,
+        teachers=teachers,
+        courses=available_courses,
+        years=STANDARD_YEARS,
+        groups=available_groups,
+        teacher_filter=teacher_filter,
+        course_filter=course_filter,
+        year_filter=year_filter,
+        group_filter=group_filter,
+        subject_filter=subject_filter,
+    )
+
+
+@admin_bp.route('/teacher-assignments/<int:assignment_id>/delete', methods=['POST'])
+def teacher_assignment_delete(assignment_id):
+    assignment = db.get_or_404(TeacherGroupAssignment, assignment_id)
+    teacher_username = assignment.teacher.username if assignment.teacher else 'unknown'
+    db.session.delete(assignment)
+    db.session.commit()
+    log_action(
+        'REMOVE_TEACHER_GROUP',
+        target_type='TeacherGroupAssignment',
+        target_id=assignment_id,
+        details=f"Removed group assignment from {teacher_username}."
+    )
+    flash('Teacher group assignment removed.', 'info')
+    return redirect(url_for(
+        'admin.teacher_assignments',
+        teacher_id=request.form.get('filter_teacher', '') or None,
+        course=request.form.get('filter_course', ''),
+        academic_year=request.form.get('filter_year', '') or None,
+        group_name=request.form.get('filter_group', ''),
+        subject=request.form.get('filter_subject', ''),
+    ))
 
 
 @admin_bp.route('/teachers/<int:teacher_id>/groups', methods=['GET', 'POST'])
@@ -646,16 +800,18 @@ def student_groups():
             StudentProfile.student_index_number.ilike(like),
         ))
 
-    students = query.order_by(
+    page = request.args.get('page', 1, type=int)
+    students_pagination = query.order_by(
         StudentProfile.course.asc(),
         StudentProfile.academic_year.asc(),
         StudentProfile.group_name.asc(),
         User.last_name.asc()
-    ).all()
+    ).paginate(page=page, per_page=25)
 
     return render_template(
         'admin/student_groups.html',
-        students=students,
+        students=students_pagination.items,
+        pagination=students_pagination,
         courses=available_courses,
         years=STANDARD_YEARS,
         groups=available_groups,

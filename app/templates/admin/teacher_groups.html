@@ -8,7 +8,10 @@
     <h2 class="fw-bold mb-1">Group Assignments for {{ teacher.full_name }}</h2>
     <p class="text-muted small mb-0">Assign courses, academic years, and groups to this teacher</p>
   </div>
-  <a href="{{ url_for('admin.users_list') }}" class="btn btn-outline-secondary btn-sm">&larr; Back to Users</a>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('admin.teacher_assignments') }}" class="btn btn-outline-primary btn-sm">&larr; All Teacher Assignments</a>
+    <a href="{{ url_for('admin.users_list') }}" class="btn btn-outline-secondary btn-sm">User Accounts</a>
+  </div>
 </div>
 
 <div class="row g-4">
@@ -89,7 +92,7 @@
               </td>
             </tr>
             {% else %}
-            <tr><td colspan="4" class="text-center py-4 text-muted">No groups assigned yet.</td></tr>
+            <tr><td colspan="5" class="text-center py-4 text-muted">No groups assigned yet.</td></tr>
             {% endfor %}
           </tbody>
         </table>
