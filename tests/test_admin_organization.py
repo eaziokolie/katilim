@@ -181,8 +181,10 @@ def test_only_admin_created_courses_appear_in_dropdowns(client, auth, app):
     assert 'Mechanical Engineering' not in html
     assert 'Civil Engineering' not in html
     assert 'Logistics' not in html
+    assert 'Year 1' in html and 'Year 2' in html and 'Year 3' in html
+    assert 'Year 4' not in html
 
-    # Student registration dropdown should also only list admin-created courses
+    # Student registration dropdown should also only list admin-created courses and available years
     auth.logout()
     reg_res = client.get('/auth/register')
     assert reg_res.status_code == 200
@@ -190,3 +192,4 @@ def test_only_admin_created_courses_appear_in_dropdowns(client, auth, app):
     assert 'Intro to Computer Science' in reg_html
     assert 'Mechanical Engineering' not in reg_html
     assert 'Logistics' not in reg_html
+    assert 'Year 4' not in reg_html

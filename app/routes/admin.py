@@ -15,6 +15,7 @@ from app.services.academic_constants import (
     STANDARD_YEARS,
     STANDARD_GROUPS,
     get_available_courses,
+    get_available_years,
     get_available_groups,
     add_available_group,
 )
@@ -64,6 +65,7 @@ def users_list():
     per_page = current_app.config.get('ITEMS_PER_PAGE', 15)
 
     available_courses = get_available_courses()
+    available_years = get_available_years()
     available_groups = get_available_groups()
 
     # Build course+year -> groups mapping from actual student/teacher assignments
@@ -158,7 +160,7 @@ def users_list():
         group_filter=group_filter,
         search=search,
         courses=available_courses,
-        years=STANDARD_YEARS,
+        years=available_years,
         groups=scoped_groups,
         all_groups=available_groups,
         groups_by_course_year=groups_by_course_year,
@@ -169,8 +171,10 @@ def users_list():
 def user_create():
     form = UserCreateForm()
     available_courses = get_available_courses()
+    available_years = get_available_years()
     available_groups = get_available_groups()
     form.course.choices = [('', '-- None --')] + [(c, c) for c in available_courses]
+    form.academic_year.choices = [('', '-- None --')] + [(f'Year {y}', f'Year {y}') for y in available_years]
     form.group_name.choices = [('', '-- None --')] + [(g, g) for g in available_groups]
     if form.validate_on_submit():
         user = User(
@@ -217,8 +221,10 @@ def user_edit(user_id):
     user = db.get_or_404(User, user_id)
     form = UserEditForm(obj=user)
     available_courses = get_available_courses()
+    available_years = get_available_years()
     available_groups = get_available_groups()
     form.course.choices = [('', '-- None --')] + [(c, c) for c in available_courses]
+    form.academic_year.choices = [('', '-- None --')] + [(f'Year {y}', f'Year {y}') for y in available_years]
     form.group_name.choices = [('', '-- None --')] + [(g, g) for g in available_groups]
 
     if form.validate_on_submit():
@@ -369,7 +375,7 @@ def course_enrollments(course_id):
         enrollments=enrollments,
         form=form,
         available_students=available_students,
-        years=STANDARD_YEARS,
+        years=get_available_years(),
         groups=get_available_groups(),
         available_courses=get_available_courses(),
     )
@@ -492,6 +498,7 @@ def audit_logs():
 def teacher_assignments():
     """Unified Admin hub to view, filter, create, and remove all Teacher Group Assignments."""
     available_courses = get_available_courses()
+    available_years = get_available_years()
     available_groups = get_available_groups()
     teachers = User.query.filter_by(role=UserRole.TEACHER.value).order_by(
         User.last_name.asc(), User.first_name.asc()
@@ -580,7 +587,7 @@ def teacher_assignments():
         pagination=pagination,
         teachers=teachers,
         courses=available_courses,
-        years=STANDARD_YEARS,
+        years=available_years,
         groups=available_groups,
         teacher_filter=teacher_filter,
         course_filter=course_filter,
@@ -621,6 +628,7 @@ def teacher_groups(teacher_id):
         return redirect(url_for('admin.users_list'))
 
     available_courses = get_available_courses()
+    available_years = get_available_years()
     available_groups = get_available_groups()
 
     if request.method == 'POST':
@@ -651,7 +659,7 @@ def teacher_groups(teacher_id):
     assignments = TeacherGroupAssignment.query.filter_by(teacher_id=teacher.id).order_by(
         TeacherGroupAssignment.course, TeacherGroupAssignment.academic_year, TeacherGroupAssignment.group_name
     ).all()
-    return render_template('admin/teacher_groups.html', teacher=teacher, assignments=assignments, courses=available_courses, groups=available_groups)
+    return render_template('admin/teacher_groups.html', teacher=teacher, assignments=assignments, courses=available_courses, years=available_years, groups=available_groups)
 
 
 @admin_bp.route('/teachers/<int:teacher_id>/groups/<int:assignment_id>/remove', methods=['POST'])
@@ -811,6 +819,7 @@ def add_group():
 def student_groups():
     """Admin Student Group Management: filter, view rosters, and assign course/year/group."""
     available_courses = get_available_courses()
+    available_years = get_available_years()
     available_groups = get_available_groups()
 
     if request.method == 'POST':
@@ -886,7 +895,7 @@ def student_groups():
         students=students_pagination.items,
         pagination=students_pagination,
         courses=available_courses,
-        years=STANDARD_YEARS,
+        years=available_years,
         groups=available_groups,
         course_filter=course_filter,
         year_filter=year_filter,
@@ -950,7 +959,7 @@ def sessions_list():
         pagination=sessions_pagination,
         teachers=teachers,
         courses=get_available_courses(),
-        years=STANDARD_YEARS,
+        years=get_available_years(),
         groups=get_available_groups(),
         teacher_filter=teacher_filter,
         course_filter=course_filter,

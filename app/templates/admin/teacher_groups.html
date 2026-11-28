@@ -33,10 +33,9 @@
           <label class="form-label fw-semibold small">Academic Year</label>
           <select name="academic_year" class="form-select" required>
             <option value="">-- Select Year --</option>
-            <option value="1">Year 1</option>
-            <option value="2">Year 2</option>
-            <option value="3">Year 3</option>
-            <option value="4">Year 4</option>
+            {% for y in years %}
+            <option value="{{ y }}">Year {{ y }}</option>
+            {% endfor %}
           </select>
         </div>
         <div class="mb-3">

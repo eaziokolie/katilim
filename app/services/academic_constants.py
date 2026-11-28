@@ -16,9 +16,41 @@ STANDARD_COURSES = [
     'Marketing',
 ]
 
-STANDARD_YEARS = [1, 2, 3, 4]
+STANDARD_YEARS = [1, 2, 3]
 
 STANDARD_GROUPS = ['Group 1', 'Group 2', 'Group 3', 'Group 4']
+
+
+def get_available_years() -> list[int]:
+    """Return available academic years (Years 1-3 plus any higher years present in DB or settings)."""
+    years = set(STANDARD_YEARS)
+    if not has_app_context():
+        return sorted(years)
+    try:
+        from app.ext import db
+        from app.models.academic import StudentProfile, TeacherGroupAssignment
+        from app.models.attendance import AttendanceSession
+        from app.models.audit import SystemSetting
+
+        setting = SystemSetting.query.filter_by(key='academic_years').first()
+        if setting and setting.value:
+            for item in setting.value.split(','):
+                s = item.strip()
+                if s.isdigit() and int(s) > 0:
+                    years.add(int(s))
+
+        for (yr,) in db.session.query(StudentProfile.academic_year).distinct().all():
+            if yr and int(yr) > 0:
+                years.add(int(yr))
+        for (yr,) in db.session.query(TeacherGroupAssignment.academic_year).distinct().all():
+            if yr and int(yr) > 0:
+                years.add(int(yr))
+        for (yr,) in db.session.query(AttendanceSession.academic_year).distinct().all():
+            if yr and int(yr) > 0:
+                years.add(int(yr))
+    except Exception:
+        pass
+    return sorted(years)
 
 
 def get_available_groups() -> list[str]:
