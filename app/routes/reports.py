@@ -24,7 +24,38 @@ def course_report(course_id):
         abort(403)
 
     overview = calculate_course_overview(course_id)
-    return render_template('reports/course_report.html', course=course, overview=overview)
+    all_roster = overview.get('roster_stats', [])
+
+    search = request.args.get('search', '').strip()
+    group_filter = request.args.get('group_name', '').strip()
+
+    available_groups = sorted({
+        item['group_name'] for item in all_roster if item.get('group_name')
+    })
+
+    filtered_roster = all_roster
+    if group_filter:
+        filtered_roster = [
+            item for item in filtered_roster
+            if (item.get('group_name') or '') == group_filter
+        ]
+    if search:
+        q = search.lower()
+        filtered_roster = [
+            item for item in filtered_roster
+            if q in (item.get('full_name') or '').lower()
+            or q in (item.get('index_number') or '').lower()
+        ]
+
+    return render_template(
+        'reports/course_report.html',
+        course=course,
+        overview=overview,
+        filtered_roster=filtered_roster,
+        available_groups=available_groups,
+        search=search,
+        group_filter=group_filter,
+    )
 
 
 @reports_bp.route('/course/<int:course_id>/export-csv')

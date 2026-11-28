@@ -60,39 +60,60 @@
   </div>
 </div>
 
-<!-- Charts Section -->
-<div class="row g-4 mb-4">
-  <div class="col-lg-6">
-    <div class="card p-4 h-100">
-      <h5 class="fw-bold mb-3"><i class="bi bi-pie-chart text-primary me-2"></i>Status Distribution</h5>
-      <div style="height: 280px; position: relative;">
-        <canvas
-          id="statusChart"
-          data-breakdown='{{ [overview.breakdown.present, overview.breakdown.late, overview.breakdown.absent, overview.breakdown.excused]|tojson }}'
-        ></canvas>
-      </div>
-    </div>
-  </div>
-
-  <div class="col-lg-6">
-    <div class="card p-4 h-100">
-      <h5 class="fw-bold mb-3"><i class="bi bi-bar-chart text-success me-2"></i>Student Attendance Distribution</h5>
-      <div style="height: 280px; position: relative;">
-        <canvas
-          id="rosterChart"
-          data-labels='{{ overview.roster_stats|map(attribute="full_name")|list|tojson }}'
-          data-rates='{{ overview.roster_stats|map(attribute="stats")|map(attribute="percentage")|list|tojson }}'
-        ></canvas>
-      </div>
-    </div>
+<!-- Status Distribution Chart -->
+<div class="card p-4 mb-4">
+  <h5 class="fw-bold mb-3"><i class="bi bi-pie-chart text-primary me-2"></i>Status Distribution</h5>
+  <div style="height: 280px; max-width: 420px; margin: 0 auto; position: relative;">
+    <canvas
+      id="statusChart"
+      data-breakdown='{{ [overview.breakdown.present, overview.breakdown.late, overview.breakdown.absent, overview.breakdown.excused]|tojson }}'
+    ></canvas>
   </div>
 </div>
 
 <!-- Student Roster Table -->
 <div class="card p-4">
-  <div class="d-flex justify-content-between align-items-center mb-3">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3 gap-2">
     <h5 class="fw-bold mb-0"><i class="bi bi-people text-primary me-2"></i>Individual Student Attendance Summary</h5>
+    <span class="text-muted small">
+      Showing <strong>{{ filtered_roster|length }}</strong> of <strong>{{ overview.roster_stats|length }}</strong> students
+    </span>
   </div>
+
+  <!-- Student Search & Group Filter -->
+  <form method="GET" action="{{ url_for('reports.course_report', course_id=course.id) }}" class="row g-2 align-items-end mb-3 no-print">
+    <div class="col-12 col-md-5">
+      <label for="reportStudentSearch" class="form-label small text-muted mb-1">Student Name or Index Number</label>
+      <input
+        type="text"
+        id="reportStudentSearch"
+        name="search"
+        value="{{ search }}"
+        class="form-control form-control-sm"
+        placeholder="Search by name or index no..."
+      >
+    </div>
+    <div class="col-12 col-md-4">
+      <label for="reportGroupFilter" class="form-label small text-muted mb-1">Group</label>
+      <select id="reportGroupFilter" name="group_name" class="form-select form-select-sm">
+        <option value="">All Groups</option>
+        {% for grp in available_groups %}
+          <option value="{{ grp }}" {{ 'selected' if group_filter == grp else '' }}>{{ grp }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-md-3 d-flex gap-2">
+      <button type="submit" class="btn btn-primary btn-sm flex-grow-1">
+        <i class="bi bi-search me-1"></i> Search
+      </button>
+      {% if search or group_filter %}
+        <a href="{{ url_for('reports.course_report', course_id=course.id) }}" class="btn btn-outline-secondary btn-sm">
+          Reset
+        </a>
+      {% endif %}
+    </div>
+  </form>
+
   <div class="table-responsive">
     <table class="table table-hover align-middle mb-0">
       <thead class="table-light">
@@ -110,7 +131,7 @@
         </tr>
       </thead>
       <tbody>
-        {% for item in overview.roster_stats %}
+        {% for item in filtered_roster %}
           {% set st = item.stats %}
           <tr class="{{ 'table-danger' if st.is_at_risk else '' }}">
             <td><code>{{ item.index_number }}</code></td>
@@ -143,7 +164,15 @@
             </td>
           </tr>
         {% else %}
-          <tr><td colspan="10" class="text-center py-4 text-muted">No students enrolled in this course.</td></tr>
+          <tr>
+            <td colspan="10" class="text-center py-4 text-muted">
+              {% if search or group_filter %}
+                No students match the selected filters.
+              {% else %}
+                No students enrolled in this course.
+              {% endif %}
+            </td>
+          </tr>
         {% endfor %}
       </tbody>
     </table>
