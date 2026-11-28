@@ -33,7 +33,7 @@ class StudentProfile(db.Model):
 
     # Relationships
     enrollments = db.relationship('Enrollment', backref='student_profile', lazy='dynamic', cascade='all, delete-orphan')
-    attendance_records = db.relationship('AttendanceRecord', backref='student_profile', lazy='dynamic', cascade='all, delete-orphan')
+    attendance_records = db.relationship('AttendanceRecord', backref='student_profile', lazy='dynamic')
     correction_requests = db.relationship('CorrectionRequest', backref='student_profile', lazy='dynamic', cascade='all, delete-orphan')
 
     def __repr__(self) -> str:

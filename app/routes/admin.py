@@ -305,6 +305,19 @@ def user_delete_permanent(user_id):
     full_name = user.full_name
     role = user.role
 
+    # Preserve historical student attendance records with a read-only snapshot before removing the account
+    if user.student_profile:
+        sp = user.student_profile
+        AttendanceRecord.query.filter_by(student_id=sp.id).update(
+            {
+                AttendanceRecord.student_id: None,
+                AttendanceRecord.archived_student_name: full_name,
+                AttendanceRecord.archived_index_number: sp.student_index_number,
+                AttendanceRecord.archived_group_name: sp.group_name,
+            },
+            synchronize_session=False,
+        )
+
     # Preserve historical sessions, attendance records, reviews, courses, and audit logs by detaching references
     Course.query.filter_by(teacher_id=user.id).update({Course.teacher_id: None}, synchronize_session=False)
     AttendanceSession.query.filter_by(teacher_id=user.id).update({AttendanceSession.teacher_id: None}, synchronize_session=False)
@@ -313,7 +326,7 @@ def user_delete_permanent(user_id):
     AuditLog.query.filter_by(user_id=user.id).update({AuditLog.user_id: None}, synchronize_session=False)
     TeacherGroupAssignment.query.filter_by(teacher_id=user.id).delete(synchronize_session=False)
 
-    # Deleting User cascades student_profile -> enrollments, student attendance records, and correction requests
+    # Deleting User removes student_profile, enrollments, and correction requests while keeping detached AttendanceRecords
     db.session.delete(user)
     db.session.commit()
 

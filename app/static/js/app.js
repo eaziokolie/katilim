@@ -160,9 +160,9 @@ document.addEventListener('DOMContentLoaded', () => {
         let bullets = [];
         if (role === 'student') {
           bullets = [
-            'The student account and login credentials will be permanently deleted.',
-            'Their student profile, course enrollments, attendance records, and correction disputes will be permanently removed.',
-            'This student will no longer appear in course rosters or attendance reports.'
+            'The student account, login credentials, and active course enrollments will be permanently deleted (they will not appear in future sessions).',
+            'Any open correction disputes for this student will be removed.',
+            'Past attendance records they already signed will remain visible on historical attendance sheets (marked as Account Deleted).'
           ];
         } else if (role === 'teacher') {
           bullets = [

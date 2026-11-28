@@ -130,8 +130,13 @@
           {% for r in records %}
             <tr>
               <td class="text-muted small">{{ loop.index }}</td>
-              <td><code>{{ r.student_profile.student_index_number }}</code></td>
-              <td class="fw-semibold text-dark">{{ r.student_profile.user.full_name }}</td>
+              <td><code>{{ r.display_index_number }}</code></td>
+              <td class="fw-semibold text-dark">
+                {{ r.display_student_name }}
+                {% if r.is_student_deleted %}
+                  <span class="badge bg-secondary-subtle text-secondary border ms-1">Account Deleted</span>
+                {% endif %}
+              </td>
               <td>
                 {% if r.status == 'present' %}
                   {% if r.check_label == 'Self-Checked' %}

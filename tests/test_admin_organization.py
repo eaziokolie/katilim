@@ -237,7 +237,7 @@ def test_admin_permanent_delete_student_and_teacher_preserves_sessions(client, a
         stu2 = User.query.filter_by(username='test_stu2').first()
         course = Course.query.filter_by(code='CS101').first()
 
-        # Create a session owned by teacher1 with an attendance record for stu2
+        # Create a session owned by teacher1 with attendance records for stu1 and stu2
         sess = AttendanceSession(
             course_id=course.id,
             teacher_id=teacher.id,
@@ -249,17 +249,24 @@ def test_admin_permanent_delete_student_and_teacher_preserves_sessions(client, a
         )
         db.session.add(sess)
         db.session.flush()
+        rec_stu1 = AttendanceRecord(
+            session_id=sess.id,
+            student_id=stu1.student_profile.id,
+            status=AttendanceStatus.PRESENT.value,
+            check_type='self_checked',
+            marked_by_user_id=stu1.id,
+        )
         rec = AttendanceRecord(
             session_id=sess.id,
             student_id=stu2.student_profile.id,
             status=AttendanceStatus.PRESENT.value,
             marked_by_user_id=teacher.id,
         )
-        db.session.add(rec)
+        db.session.add_all([rec_stu1, rec])
         db.session.commit()
 
-        admin_id, teacher_id, stu1_id, sess_id, rec_id, course_id = (
-            admin.id, teacher.id, stu1.id, sess.id, rec.id, course.id
+        admin_id, teacher_id, stu1_id, sess_id, rec_stu1_id, rec_id, course_id = (
+            admin.id, teacher.id, stu1.id, sess.id, rec_stu1.id, rec.id, course.id
         )
 
     # 1. Cannot permanently delete own admin account
@@ -269,13 +276,27 @@ def test_admin_permanent_delete_student_and_teacher_preserves_sessions(client, a
     with app.app_context():
         assert db.session.get(User, admin_id) is not None
 
-    # 2. Permanently delete student account -> removes user and student profile
+    # 2. Permanently delete student account -> removes user & profile, PRESERVES signed attendance snapshot
     res_stu = client.post(f'/admin/users/{stu1_id}/delete-permanent', follow_redirects=True)
     assert res_stu.status_code == 200
     assert b"permanently deleted" in res_stu.data
     with app.app_context():
         assert db.session.get(User, stu1_id) is None
         assert StudentProfile.query.filter_by(user_id=stu1_id).first() is None
+        preserved_stu1_rec = db.session.get(AttendanceRecord, rec_stu1_id)
+        assert preserved_stu1_rec is not None
+        assert preserved_stu1_rec.student_id is None
+        assert preserved_stu1_rec.archived_student_name == 'Student Alpha'
+        assert preserved_stu1_rec.archived_index_number == '11111'
+        assert preserved_stu1_rec.status == AttendanceStatus.PRESENT.value
+
+    # Opening the historical session register still shows the deleted student's signed attendance
+    sess_view = client.get(f'/teacher/sessions/{sess_id}/take')
+    assert sess_view.status_code == 200
+    sess_html = sess_view.get_data(as_text=True)
+    assert 'Student Alpha' in sess_html
+    assert '11111' in sess_html
+    assert 'Account Deleted' in sess_html
 
     # 3. Permanently delete teacher account -> Option A preserves historical session & attendance record
     res_teacher = client.post(f'/admin/users/{teacher_id}/delete-permanent', follow_redirects=True)

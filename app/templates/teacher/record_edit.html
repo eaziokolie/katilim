@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Edit Record: {{ record.student_profile.user.full_name }} — KATILIM{% endblock %}
+{% block title %}Edit Record: {{ record.display_student_name }} — KATILIM{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center py-3">
@@ -18,10 +18,14 @@
         <div class="bg-light p-3 rounded border mb-4">
           <div class="row g-2 small">
             <div class="col-sm-6">
-              <span class="text-secondary">Student:</span> <strong class="text-dark">{{ record.student_profile.user.full_name }}</strong>
+              <span class="text-secondary">Student:</span>
+              <strong class="text-dark">{{ record.display_student_name }}</strong>
+              {% if record.is_student_deleted %}
+                <span class="badge bg-secondary-subtle text-secondary border ms-1">Account Deleted</span>
+              {% endif %}
             </div>
             <div class="col-sm-6">
-              <span class="text-secondary">Index Number:</span> <code>{{ record.student_profile.student_index_number }}</code>
+              <span class="text-secondary">Index Number:</span> <code>{{ record.display_index_number }}</code>
             </div>
             <div class="col-sm-6">
               <span class="text-secondary">Session Date:</span> {{ record.session.session_date.strftime('%Y-%m-%d') }}

@@ -3,6 +3,7 @@ from datetime import datetime, timezone, date, time
 from flask import Blueprint, render_template, redirect, url_for, flash, request, abort
 from flask_login import login_required, current_user
 from app.ext import db
+from app.models.user import User
 from app.models.academic import Course, StudentProfile, Enrollment, AcademicTerm
 from app.models.attendance import AttendanceSession, AttendanceRecord, CorrectionRequest, AttendanceStatus, SessionStatus, CorrectionStatus
 from app.forms.attendance_forms import AttendanceSessionForm, AttendanceRecordEditForm, CorrectionReviewForm, PinCheckinForm
@@ -268,7 +269,13 @@ def session_take(session_id):
         flash("Attendance register saved successfully.", 'success')
         return redirect(url_for('teacher.session_take', session_id=session.id))
 
-    records = session.records.join(StudentProfile).join(StudentProfile.user).order_by(StudentProfile.user.property.mapper.class_.last_name.asc()).all()
+    records = (
+        session.records
+        .outerjoin(StudentProfile, StudentProfile.id == AttendanceRecord.student_id)
+        .outerjoin(User, User.id == StudentProfile.user_id)
+        .order_by(db.func.coalesce(User.last_name, AttendanceRecord.archived_student_name, '').asc())
+        .all()
+    )
 
     return render_template('teacher/session_take.html',
                            session=session,
@@ -308,7 +315,7 @@ def record_edit(record_id):
 
         db.session.commit()
         log_action('EDIT_ATTENDANCE_RECORD', target_type='AttendanceRecord', target_id=record.id,
-                   details=f"Status changed from {old_status} to {record.status} for student {record.student_profile.user.full_name}.")
+                   details=f"Status changed from {old_status} to {record.status} for student {record.display_student_name}.")
         flash("Record updated successfully.", 'success')
         return redirect(url_for('teacher.session_take', session_id=record.session_id))
 

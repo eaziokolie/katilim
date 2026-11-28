@@ -77,7 +77,10 @@ class AttendanceRecord(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     session_id = db.Column(db.Integer, db.ForeignKey('attendance_sessions.id'), nullable=False)
-    student_id = db.Column(db.Integer, db.ForeignKey('student_profiles.id'), nullable=False)
+    student_id = db.Column(db.Integer, db.ForeignKey('student_profiles.id'), nullable=True)
+    archived_student_name = db.Column(db.String(150), nullable=True)
+    archived_index_number = db.Column(db.String(32), nullable=True)
+    archived_group_name = db.Column(db.String(50), nullable=True)
     status = db.Column(db.String(20), default=AttendanceStatus.ABSENT.value, nullable=False, index=True)
     check_type = db.Column(db.String(30), default='none', nullable=True)  # 'self_checked', 'teacher_checked', 'none'
     checkin_timestamp = db.Column(db.DateTime, nullable=True)
@@ -102,6 +105,22 @@ class AttendanceRecord(db.Model):
     @property
     def has_rejected_dispute(self) -> bool:
         return self.corrections.filter_by(status=CorrectionStatus.REJECTED.value).first() is not None
+
+    @property
+    def is_student_deleted(self) -> bool:
+        return self.student_id is None
+
+    @property
+    def display_student_name(self) -> str:
+        if self.student_profile and self.student_profile.user:
+            return self.student_profile.user.full_name
+        return self.archived_student_name or 'Deleted Student'
+
+    @property
+    def display_index_number(self) -> str:
+        if self.student_profile:
+            return self.student_profile.student_index_number
+        return self.archived_index_number or '—'
 
     @property
     def check_label(self) -> str:
