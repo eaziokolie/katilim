@@ -30,7 +30,7 @@ def test_student_self_registration(client, app):
         'first_name': 'Tomasz',
         'last_name': 'Nowak',
         'student_index_number': '99887',
-        'course': 'Information Technology',
+        'course': 'Intro to Computer Science',
         'academic_year': 'Year 1',
         'group_name': 'Group 1',
         'password': 'StudentPassword123!',

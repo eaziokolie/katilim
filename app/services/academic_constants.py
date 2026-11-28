@@ -64,15 +64,16 @@ def add_available_group(group_name: str) -> tuple[bool, str]:
 
 
 def get_available_courses() -> list[str]:
-    """Return standard courses plus any active Course names created by Admin."""
-    courses = list(STANDARD_COURSES)
+    """Return ONLY active Course names created by the Admin in the database."""
     if not has_app_context():
-        return courses
+        return []
     try:
         from app.models.academic import Course
-        for c in Course.query.filter_by(is_active=True).order_by(Course.name.asc()).all():
-            if c.name and c.name not in courses:
-                courses.append(c.name)
+        courses = [
+            c.name.strip()
+            for c in Course.query.filter_by(is_active=True).order_by(Course.name.asc()).all()
+            if c.name and c.name.strip()
+        ]
+        return list(dict.fromkeys(courses))
     except Exception:
-        pass
-    return courses
+        return []

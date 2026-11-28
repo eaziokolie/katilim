@@ -19,10 +19,18 @@ def test_admin_overview_and_grouped_navigation(client, auth):
 
 
 def test_unified_teacher_assignments_crud_and_filters(client, auth, app):
+    from app.models.academic import AcademicTerm, Course
+
     auth.login('test_admin', 'AdminPass123!')
     with app.app_context():
+        term = AcademicTerm.query.first()
         t1 = User.query.filter_by(username='test_teacher1').first()
         t2 = User.query.filter_by(username='test_teacher2').first()
+        db.session.add_all([
+            Course(code='IT101', name='Information Technology', term_id=term.id, teacher_id=t1.id, is_active=True),
+            Course(code='BA101', name='Business Administration', term_id=term.id, teacher_id=t2.id, is_active=True),
+        ])
+        db.session.commit()
         t1_id, t2_id = t1.id, t2.id
 
     # Create two assignments from the unified hub
@@ -155,3 +163,30 @@ def test_course_bulk_enroll_by_year_and_group(client, auth, app):
     assert res_ind.status_code == 200
     with app.app_context():
         assert Enrollment.query.filter_by(course_id=cid, student_id=sp_c_id).first() is not None
+
+
+def test_only_admin_created_courses_appear_in_dropdowns(client, auth, app):
+    from app.models.academic import Course
+
+    auth.login('test_admin', 'AdminPass123!')
+    with app.app_context():
+        course = Course.query.filter_by(code='CS101').first()
+        cid = course.id
+
+    # Course enrollments dropdown should list ONLY admin-created courses (CS101 -> Intro to Computer Science)
+    res = client.get(f'/admin/courses/{cid}/enroll')
+    assert res.status_code == 200
+    html = res.get_data(as_text=True)
+    assert 'Intro to Computer Science' in html
+    assert 'Mechanical Engineering' not in html
+    assert 'Civil Engineering' not in html
+    assert 'Logistics' not in html
+
+    # Student registration dropdown should also only list admin-created courses
+    auth.logout()
+    reg_res = client.get('/auth/register')
+    assert reg_res.status_code == 200
+    reg_html = reg_res.get_data(as_text=True)
+    assert 'Intro to Computer Science' in reg_html
+    assert 'Mechanical Engineering' not in reg_html
+    assert 'Logistics' not in reg_html

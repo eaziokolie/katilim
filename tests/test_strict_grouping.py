@@ -41,12 +41,20 @@ def test_strict_3_field_grouping_and_admin_assignments(client, auth, app):
     - Students cannot modify their own assignments (403).
     """
     with app.app_context():
+        from app.models.academic import AcademicTerm, Course
+        term = AcademicTerm.query.first()
+        teacher1 = User.query.filter_by(username='test_teacher1').first()
+        db.session.add_all([
+            Course(code='SE101', name='Software Engineering', term_id=term.id, teacher_id=teacher1.id, is_active=True),
+            Course(code='LOG101', name='Logistics', term_id=term.id, teacher_id=teacher1.id, is_active=True),
+        ])
+        db.session.flush()
+
         _, sp_se_y1_g1 = _create_student('stu_se_1_1', 'Alice', 'One', '90001', 'Software Engineering', 1, 'Group 1')
         _, sp_se_y1_g2 = _create_student('stu_se_1_2', 'Bob', 'Two', '90002', 'Software Engineering', 1, 'Group 2')
         _, sp_se_y2_g1 = _create_student('stu_se_2_1', 'Carol', 'Three', '90003', 'Software Engineering', 2, 'Group 1')
         _, sp_log_y1_g1 = _create_student('stu_log_1_1', 'Dave', 'Four', '90004', 'Logistics', 1, 'Group 1')
 
-        teacher1 = User.query.filter_by(username='test_teacher1').first()
         assign_se_y1_g2 = TeacherGroupAssignment(
             teacher_id=teacher1.id,
             course='Software Engineering',
