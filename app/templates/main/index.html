@@ -1,13 +1,194 @@
 {% extends "base.html" %}
-{% block title %}KATILIM{% endblock %}
-{% block content %}
-<div class="landing-container">
-</div>
-{% endblock %}
+{% block title %}KATILIM — Attendance Made Simple{% endblock %}
 
-{% block extra_css %}
-<style>
-  .landing-container { min-height: 60vh; display: flex; align-items: center; justify-content: center; padding: 2rem 1rem; }
-  .landing-title { font-size: 2rem; font-weight: 700; color: #163A63; text-align: center; margin: 0; }
-</style>
+{% block content %}
+<div class="katilim-landing py-2 py-md-3">
+
+  <!-- Apple-Style Hero Slideshow -->
+  <section
+    id="katilimAppleGallery"
+    class="apple-gallery-shell mb-4"
+    data-interval="4000"
+    aria-label="KATILIM Featured Gallery"
+  >
+    <div class="apple-gallery-viewport">
+      <button type="button" class="apple-gallery-arrow apple-gallery-arrow--prev" aria-label="Previous slide">
+        <i class="bi bi-chevron-left"></i>
+      </button>
+      <button type="button" class="apple-gallery-arrow apple-gallery-arrow--next" aria-label="Next slide">
+        <i class="bi bi-chevron-right"></i>
+      </button>
+
+      <div class="apple-gallery-track">
+        <!-- Slide 1: User Editorial Banner -->
+        <div class="apple-gallery-slide is-active">
+          <div class="apple-slide-frame">
+            <img
+              src="{{ url_for('static', filename='img/slides/slide1.jpg') }}"
+              alt="Two questions about attendance — KATILIM"
+              class="apple-slide-img"
+            >
+          </div>
+        </div>
+
+        <!-- Slide 2: User Editorial Banner -->
+        <div class="apple-gallery-slide">
+          <div class="apple-slide-frame">
+            <img
+              src="{{ url_for('static', filename='img/slides/slide2.jpg') }}"
+              alt="The Attendance Conversation — KATILIM"
+              class="apple-slide-img"
+            >
+          </div>
+        </div>
+
+        <!-- Slide 3: Generated Editorial Banner (4-Digit PIN) -->
+        <div class="apple-gallery-slide">
+          <div class="apple-slide-frame">
+            <img
+              src="{{ url_for('static', filename='img/slides/slide6.jpg') }}"
+              alt="Four digits, five seconds — KATILIM PIN check-in"
+              class="apple-slide-img"
+            >
+          </div>
+        </div>
+
+        <!-- Slide 4: User Lecture Hall Photograph -->
+        <div class="apple-gallery-slide">
+          <div class="apple-slide-frame">
+            <img
+              src="{{ url_for('static', filename='img/slides/slide3.jpg') }}"
+              alt="University students engaged in a lecture hall"
+              class="apple-slide-img apple-slide-img--faces apple-slide-img--zoom"
+            >
+            <div class="apple-slide-caption">
+              <div class="apple-slide-caption-title">Every lecture counts.</div>
+              <p class="apple-slide-caption-sub">Verify your seat in seconds and keep your attendance record accurate from day one.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Slide 5: User Portrait Amphitheater Polished into Editorial Split Card -->
+        <div class="apple-gallery-slide">
+          <div class="apple-slide-frame">
+            <div class="apple-slide-split">
+              <div class="apple-slide-split-copy">
+                <div class="apple-slide-eyebrow">Campus Ready</div>
+                <h2 class="apple-slide-split-title">Modern lecture halls. Zero paper sign-in sheets.</h2>
+                <p class="apple-slide-split-desc">
+                  Lecturers post a session in one tap. Students check in from their laptop or phone with a live timestamp.
+                </p>
+                <span class="apple-slide-brand-pill">
+                  <i class="bi bi-check2-square"></i> KATILIM &bull; Attendance Made Simple
+                </span>
+              </div>
+              <div class="apple-slide-split-media">
+                <img
+                  src="{{ url_for('static', filename='img/slides/slide5.jpg') }}"
+                  alt="Modern university amphitheater with students on laptops"
+                >
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Slide 6: User Classroom Collaboration Photograph -->
+        <div class="apple-gallery-slide">
+          <div class="apple-slide-frame">
+            <img
+              src="{{ url_for('static', filename='img/slides/slide4.jpg') }}"
+              alt="Students collaborating together around a laptop in class"
+              class="apple-slide-img apple-slide-img--faces apple-slide-img--zoom"
+            >
+            <div class="apple-slide-caption">
+              <div class="apple-slide-caption-title">Built for real student groups.</div>
+              <p class="apple-slide-caption-sub">Courses, academic years, and student groups stay cleanly organized all semester long.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Slide 7: Generated Editorial Banner (Stay Above 75%) -->
+        <div class="apple-gallery-slide">
+          <div class="apple-slide-frame">
+            <img
+              src="{{ url_for('static', filename='img/slides/slide7.jpg') }}"
+              alt="Stay above 75% — Know where you stand every week with KATILIM"
+              class="apple-slide-img"
+            >
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Apple-style Progress Pill Dots & Play/Pause Control -->
+    <div class="apple-gallery-controls">
+      <div class="apple-gallery-dots" role="tablist" aria-label="Slide navigation">
+        {% for idx in range(7) %}
+          <button
+            type="button"
+            class="apple-gallery-dot {{ 'is-active' if idx == 0 else '' }}"
+            aria-label="Go to slide {{ idx + 1 }}"
+          >
+            <span class="apple-gallery-dot-fill"></span>
+          </button>
+        {% endfor %}
+      </div>
+      <button type="button" class="apple-gallery-toggle" aria-label="Pause slideshow">
+        <i class="bi bi-pause-fill"></i>
+      </button>
+    </div>
+  </section>
+
+  <!-- Direct Portal Sign-In Cards (No extra /signin click needed) -->
+  <section class="row g-3 g-md-4 justify-content-center mb-4">
+    <div class="col-md-6 col-lg-5">
+      <div class="landing-portal-card d-flex flex-column justify-content-between">
+        <div>
+          <div class="landing-portal-icon-box">
+            <i class="bi bi-mortarboard-fill"></i>
+          </div>
+          <h3 class="h5 fw-bold text-dark mb-1">Student Portal</h3>
+          <p class="text-secondary small mb-4">
+            Check in to live classes with a 4-digit PIN, view your attendance percentage per subject, and track correction requests.
+          </p>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="{{ url_for('portal.student_login') }}" class="btn btn-primary btn-student-rect flex-grow-1 py-2">
+            <i class="bi bi-box-arrow-in-right me-1"></i> Student Sign In
+          </a>
+          <a href="{{ url_for('auth.register') }}" class="btn btn-outline-primary btn-student-rect py-2 px-3">
+            Register
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-6 col-lg-5">
+      <div class="landing-portal-card d-flex flex-column justify-content-between">
+        <div>
+          <div class="landing-portal-icon-box">
+            <i class="bi bi-person-workspace"></i>
+          </div>
+          <h3 class="h5 fw-bold text-dark mb-1">Teacher Portal</h3>
+          <p class="text-secondary small mb-4">
+            Open attendance sessions for your assigned groups, manage class registers, review student disputes, and export reports.
+          </p>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="{{ url_for('portal.teacher_login') }}" class="btn btn-primary btn-student-rect flex-grow-1 py-2">
+            <i class="bi bi-box-arrow-in-right me-1"></i> Teacher Sign In
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Subtle Live Academic Term Bar -->
+  <div class="text-center text-secondary small">
+    <span><i class="bi bi-calendar3 text-primary me-1"></i> Active Term: <strong>{{ current_term.name if current_term else 'Academic Year 2026/2027' }}</strong></span>
+    <span class="mx-2">&bull;</span>
+    <span><i class="bi bi-journal-bookmark text-primary me-1"></i> <strong>{{ active_courses_count or 0 }}</strong> Active Courses</span>
+  </div>
+
+</div>
 {% endblock %}

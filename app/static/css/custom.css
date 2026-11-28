@@ -684,3 +684,336 @@ footer {
     font-size: 1.38rem;
   }
 }
+
+/* ==========================================================================
+   Apple-Inspired Homepage Gallery & Landing Portal
+   ========================================================================== */
+.katilim-landing {
+  max-width: 1220px;
+  margin: 0 auto;
+}
+
+.apple-gallery-shell {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  padding: 0.25rem 0 0.75rem;
+  user-select: none;
+}
+
+.apple-gallery-viewport {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 22px;
+}
+
+.apple-gallery-track {
+  display: flex;
+  align-items: stretch;
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.apple-gallery-slide {
+  flex: 0 0 100%;
+  min-width: 100%;
+  padding: 0 4px;
+  box-sizing: border-box;
+  opacity: 0.42;
+  transform: scale(0.96);
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
+}
+
+.apple-gallery-slide.is-active {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.apple-slide-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 540px;
+  border-radius: 20px;
+  overflow: hidden;
+  background-color: #0D1B2A;
+  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.14);
+}
+
+.apple-slide-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  transition: transform 4.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.apple-gallery-slide.is-active .apple-slide-img--zoom {
+  transform: scale(1.035);
+}
+
+.apple-slide-img--faces {
+  object-position: center 22%;
+}
+
+/* Editorial split card for vertical/portrait photography (Slide 5) */
+.apple-slide-split {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #0D1B2A 0%, #163A63 100%);
+  color: #FFFFFF;
+}
+
+.apple-slide-split-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 2.5rem 3rem;
+}
+
+.apple-slide-eyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #F5B841;
+  margin-bottom: 0.75rem;
+}
+
+.apple-slide-split-title {
+  font-size: clamp(1.45rem, 2.8vw, 2.35rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.9rem;
+  color: #FFFFFF;
+}
+
+.apple-slide-split-desc {
+  font-size: clamp(0.88rem, 1.2vw, 1rem);
+  color: rgba(255, 255, 255, 0.78);
+  line-height: 1.55;
+  margin-bottom: 1.4rem;
+  max-width: 40ch;
+}
+
+.apple-slide-brand-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: fit-content;
+  padding: 0.38rem 0.85rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #FFFFFF;
+}
+
+.apple-slide-split-media {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+}
+
+.apple-slide-split-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 65%;
+  display: block;
+}
+
+/* Subtle Apple-style bottom glass caption for pure photography slides */
+.apple-slide-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 2.25rem 2rem 1.5rem;
+  background: linear-gradient(180deg, rgba(13, 27, 42, 0) 0%, rgba(13, 27, 42, 0.82) 100%);
+  color: #FFFFFF;
+}
+
+.apple-slide-caption-title {
+  font-size: clamp(1.1rem, 2vw, 1.5rem);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  margin-bottom: 0.25rem;
+}
+
+.apple-slide-caption-sub {
+  font-size: 0.9rem;
+  color: rgba(255, 255, 255, 0.86);
+  margin-bottom: 0;
+}
+
+/* Glassmorphic circular arrow buttons */
+.apple-gallery-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(15, 23, 42, 0.44);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
+}
+
+.apple-gallery-arrow:hover {
+  background: rgba(15, 23, 42, 0.72);
+  transform: translateY(-50%) scale(1.06);
+}
+
+.apple-gallery-arrow--prev {
+  left: 16px;
+}
+
+.apple-gallery-arrow--next {
+  right: 16px;
+}
+
+/* Apple-style pill indicators + play/pause control */
+.apple-gallery-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.apple-gallery-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.06);
+}
+
+.apple-gallery-dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.24);
+  overflow: hidden;
+  cursor: pointer;
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+}
+
+.apple-gallery-dot.is-active {
+  width: 34px;
+  background: rgba(22, 58, 99, 0.22);
+}
+
+.apple-gallery-dot-fill {
+  position: absolute;
+  inset: 0;
+  width: 0%;
+  background: #163A63;
+  border-radius: 999px;
+}
+
+.apple-gallery-dot.is-active .apple-gallery-dot-fill {
+  animation: applePillProgress 4s linear forwards;
+}
+
+.apple-gallery-shell.is-paused .apple-gallery-dot.is-active .apple-gallery-dot-fill {
+  animation-play-state: paused;
+}
+
+@keyframes applePillProgress {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+
+.apple-gallery-toggle {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  background: #FFFFFF;
+  color: #163A63;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.apple-gallery-toggle:hover {
+  background: #F1F5F9;
+  border-color: #163A63;
+}
+
+/* Direct Portal Cards on Homepage */
+.landing-portal-card {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 16px;
+  padding: 1.75rem;
+  height: 100%;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.landing-portal-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 32px rgba(22, 58, 99, 0.08);
+  border-color: #CBD5E1;
+}
+
+.landing-portal-icon-box {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: rgba(22, 58, 99, 0.08);
+  color: #163A63;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  margin-bottom: 1rem;
+}
+
+@media (max-width: 768px) {
+  .apple-slide-frame {
+    aspect-ratio: 16 / 10;
+    border-radius: 16px;
+  }
+  .apple-slide-split {
+    grid-template-columns: 1fr;
+  }
+  .apple-slide-split-media {
+    display: none;
+  }
+  .apple-slide-split-copy {
+    padding: 1.75rem 1.5rem;
+  }
+  .apple-gallery-arrow {
+    width: 36px;
+    height: 36px;
+    font-size: 1rem;
+  }
+  .apple-slide-caption {
+    padding: 1.5rem 1.25rem 1rem;
+  }
+}

@@ -186,6 +186,148 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Apple-Inspired Homepage Gallery (CSP-safe, auto-advance + manual + swipe + pause/play)
+  const galleryShell = document.getElementById('katilimAppleGallery');
+  if (galleryShell) {
+    const track = galleryShell.querySelector('.apple-gallery-track');
+    const slides = Array.from(galleryShell.querySelectorAll('.apple-gallery-slide'));
+    const dots = Array.from(galleryShell.querySelectorAll('.apple-gallery-dot'));
+    const prevBtn = galleryShell.querySelector('.apple-gallery-arrow--prev');
+    const nextBtn = galleryShell.querySelector('.apple-gallery-arrow--next');
+    const toggleBtn = galleryShell.querySelector('.apple-gallery-toggle');
+    const intervalMs = parseInt(galleryShell.getAttribute('data-interval') || '4000', 10);
+
+    let currentIndex = 0;
+    let isPaused = false;
+    let isHovered = false;
+    let timerId = null;
+    let touchStartX = null;
+
+    const restartPillAnimation = () => {
+      dots.forEach((dot, idx) => {
+        dot.classList.toggle('is-active', idx === currentIndex);
+        dot.setAttribute('aria-current', idx === currentIndex ? 'true' : 'false');
+        const fill = dot.querySelector('.apple-gallery-dot-fill');
+        if (fill) {
+          fill.style.animation = 'none';
+          // Force reflow so the 4s progress pill restarts cleanly
+          void fill.offsetWidth;
+          fill.style.animation = '';
+        }
+      });
+    };
+
+    const goToSlide = (index) => {
+      if (!slides.length) return;
+      currentIndex = (index + slides.length) % slides.length;
+      if (track) {
+        track.style.transform = `translate3d(-${currentIndex * 100}%, 0, 0)`;
+      }
+      slides.forEach((slide, idx) => {
+        slide.classList.toggle('is-active', idx === currentIndex);
+        slide.setAttribute('aria-hidden', idx === currentIndex ? 'false' : 'true');
+      });
+      restartPillAnimation();
+    };
+
+    const stopTimer = () => {
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    };
+
+    const startTimer = () => {
+      stopTimer();
+      if (isPaused || isHovered || slides.length <= 1) return;
+      timerId = setInterval(() => {
+        goToSlide(currentIndex + 1);
+      }, intervalMs);
+    };
+
+    const updatePauseState = () => {
+      galleryShell.classList.toggle('is-paused', isPaused || isHovered);
+      if (toggleBtn) {
+        toggleBtn.setAttribute('aria-label', isPaused ? 'Play slideshow' : 'Pause slideshow');
+        toggleBtn.innerHTML = isPaused
+          ? '<i class="bi bi-play-fill"></i>'
+          : '<i class="bi bi-pause-fill"></i>';
+      }
+    };
+
+    if (prevBtn) {
+      prevBtn.addEventListener('click', () => {
+        goToSlide(currentIndex - 1);
+        startTimer();
+      });
+    }
+    if (nextBtn) {
+      nextBtn.addEventListener('click', () => {
+        goToSlide(currentIndex + 1);
+        startTimer();
+      });
+    }
+    dots.forEach((dot, idx) => {
+      dot.addEventListener('click', () => {
+        goToSlide(idx);
+        startTimer();
+      });
+    });
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', () => {
+        isPaused = !isPaused;
+        updatePauseState();
+        if (isPaused) {
+          stopTimer();
+        } else {
+          goToSlide(currentIndex);
+          startTimer();
+        }
+      });
+    }
+
+    galleryShell.addEventListener('mouseenter', () => {
+      isHovered = true;
+      updatePauseState();
+      stopTimer();
+    });
+    galleryShell.addEventListener('mouseleave', () => {
+      isHovered = false;
+      updatePauseState();
+      startTimer();
+    });
+
+    galleryShell.addEventListener('touchstart', (e) => {
+      if (e.touches && e.touches.length === 1) {
+        touchStartX = e.touches[0].clientX;
+      }
+    }, { passive: true });
+
+    galleryShell.addEventListener('touchend', (e) => {
+      if (touchStartX === null || !e.changedTouches || !e.changedTouches.length) return;
+      const deltaX = e.changedTouches[0].clientX - touchStartX;
+      touchStartX = null;
+      if (Math.abs(deltaX) > 40) {
+        goToSlide(deltaX < 0 ? currentIndex + 1 : currentIndex - 1);
+        startTimer();
+      }
+    }, { passive: true });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') {
+        goToSlide(currentIndex - 1);
+        startTimer();
+      } else if (e.key === 'ArrowRight') {
+        goToSlide(currentIndex + 1);
+        startTimer();
+      }
+    });
+
+    goToSlide(0);
+    updatePauseState();
+    startTimer();
+  }
+
   // Course Report Chart (CSP-safe Chart.js initialization)
   const statusCanvas = document.getElementById('statusChart');
   if (statusCanvas && typeof Chart !== 'undefined') {

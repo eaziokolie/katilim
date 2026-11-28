@@ -172,10 +172,28 @@
               </ul>
             </li>
           {% else %}
-            <li class="nav-item">
-              <a class="btn btn-outline-light btn-sm px-3" href="{{ url_for('main.signin_select') }}">
+            <li class="nav-item dropdown">
+              <a class="btn btn-outline-light btn-sm px-3 dropdown-toggle" href="#" id="publicSignInMenu" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                 <i class="bi bi-box-arrow-in-right me-1"></i> Sign In
               </a>
+              <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-labelledby="publicSignInMenu">
+                <li>
+                  <a class="dropdown-item" href="{{ url_for('portal.student_login') }}">
+                    <i class="bi bi-mortarboard me-2"></i> Student Sign In
+                  </a>
+                </li>
+                <li>
+                  <a class="dropdown-item" href="{{ url_for('portal.teacher_login') }}">
+                    <i class="bi bi-person-workspace me-2"></i> Teacher Sign In
+                  </a>
+                </li>
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                  <a class="dropdown-item" href="{{ url_for('portal.admin_login') }}">
+                    <i class="bi bi-shield-lock me-2"></i> Administrator Sign In
+                  </a>
+                </li>
+              </ul>
             </li>
           {% endif %}
         </ul>
