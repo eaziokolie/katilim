@@ -71,21 +71,25 @@ def test_student_self_registration(client, app):
 
 
 def test_legal_pages_and_auth_links(client):
-    # Privacy Policy page
+    # Privacy Policy page — complete, real operator contact, zero placeholders
     priv = client.get('/privacy-policy')
     assert priv.status_code == 200
     assert b"KATILIM Privacy Policy" in priv.data
     assert b"Israel Okolie" in priv.data
-    assert b"Data Controller" in priv.data
-    assert b"Data Processor" in priv.data
+    assert b"eaziokolie@gmail.com" in priv.data
     assert b"Render" in priv.data
+    assert b"[Placeholder" not in priv.data
+    assert b"Pre-Launch Notice" not in priv.data
 
-    # Terms of Service accessible at both /terms-of-service and /terms-and-conditions
+    # Terms of Service accessible at both /terms-of-service and /terms-and-conditions — zero placeholders
     for path in ('/terms-of-service', '/terms-and-conditions'):
         tos = client.get(path)
         assert tos.status_code == 200
         assert b"KATILIM Terms of Service" in tos.data
         assert b"Israel Okolie" in tos.data
+        assert b"eaziokolie@gmail.com" in tos.data
+        assert b"[Placeholder" not in tos.data
+        assert b"Pre-Launch Notice" not in tos.data
 
     # Sign-in and Registration pages display clickable legal links
     for auth_path in ('/auth/login', '/student/login', '/teacher/login', '/admin/login', '/auth/register'):
