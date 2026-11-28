@@ -293,6 +293,40 @@ def user_toggle_status(user_id):
     return redirect(url_for('admin.users_list'))
 
 
+@admin_bp.route('/users/<int:user_id>/delete-permanent', methods=['POST'])
+def user_delete_permanent(user_id):
+    """Permanently delete a user account while preserving historical attendance sessions and audit logs."""
+    user = db.get_or_404(User, user_id)
+    if user.id == current_user.id:
+        flash("You cannot permanently delete your own administrative account.", "danger")
+        return redirect(url_for('admin.users_list'))
+
+    username = user.username
+    full_name = user.full_name
+    role = user.role
+
+    # Preserve historical sessions, attendance records, reviews, courses, and audit logs by detaching references
+    Course.query.filter_by(teacher_id=user.id).update({Course.teacher_id: None}, synchronize_session=False)
+    AttendanceSession.query.filter_by(teacher_id=user.id).update({AttendanceSession.teacher_id: None}, synchronize_session=False)
+    AttendanceRecord.query.filter_by(marked_by_user_id=user.id).update({AttendanceRecord.marked_by_user_id: None}, synchronize_session=False)
+    CorrectionRequest.query.filter_by(reviewed_by_id=user.id).update({CorrectionRequest.reviewed_by_id: None}, synchronize_session=False)
+    AuditLog.query.filter_by(user_id=user.id).update({AuditLog.user_id: None}, synchronize_session=False)
+    TeacherGroupAssignment.query.filter_by(teacher_id=user.id).delete(synchronize_session=False)
+
+    # Deleting User cascades student_profile -> enrollments, student attendance records, and correction requests
+    db.session.delete(user)
+    db.session.commit()
+
+    log_action(
+        'DELETE_USER_PERMANENT',
+        target_type='User',
+        target_id=user_id,
+        details=f"Permanently deleted {role} account '{full_name}' (@{username})."
+    )
+    flash(f"Account '{full_name}' (@{username}) has been permanently deleted.", 'warning')
+    return redirect(url_for('admin.users_list'))
+
+
 @admin_bp.route('/terms', methods=['GET', 'POST'])
 def terms():
     form = TermForm()

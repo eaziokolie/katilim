@@ -27,7 +27,7 @@ class AttendanceSession(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     course_id = db.Column(db.Integer, db.ForeignKey('courses.id'), nullable=False)
-    teacher_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    teacher_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
     academic_year = db.Column(db.Integer, nullable=True)
     group_name = db.Column(db.String(50), nullable=True)
     session_date = db.Column(db.Date, nullable=False, index=True)
@@ -83,7 +83,7 @@ class AttendanceRecord(db.Model):
     checkin_timestamp = db.Column(db.DateTime, nullable=True)
     arrival_time = db.Column(db.Time, nullable=True)
     remarks = db.Column(db.String(255), nullable=True)
-    marked_by_user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    marked_by_user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
     marked_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
     updated_at = db.Column(
         db.DateTime,

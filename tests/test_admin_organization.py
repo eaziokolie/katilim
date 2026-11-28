@@ -222,3 +222,72 @@ def test_admin_toggle_user_status(client, auth, app):
     assert b"cannot deactivate your own" in res_self.data
     with app.app_context():
         assert db.session.get(User, admin_id).is_active is True
+
+
+def test_admin_permanent_delete_student_and_teacher_preserves_sessions(client, auth, app):
+    from datetime import date, time
+    from app.models.academic import Course, StudentProfile
+    from app.models.attendance import AttendanceSession, AttendanceRecord, AttendanceStatus
+
+    auth.login('test_admin', 'AdminPass123!')
+    with app.app_context():
+        admin = User.query.filter_by(username='test_admin').first()
+        teacher = User.query.filter_by(username='test_teacher1').first()
+        stu1 = User.query.filter_by(username='test_stu1').first()
+        stu2 = User.query.filter_by(username='test_stu2').first()
+        course = Course.query.filter_by(code='CS101').first()
+
+        # Create a session owned by teacher1 with an attendance record for stu2
+        sess = AttendanceSession(
+            course_id=course.id,
+            teacher_id=teacher.id,
+            session_date=date(2026, 11, 20),
+            start_time=time(9, 0),
+            end_time=time(10, 30),
+            title='Preserved Historical Session',
+            is_active=False,
+        )
+        db.session.add(sess)
+        db.session.flush()
+        rec = AttendanceRecord(
+            session_id=sess.id,
+            student_id=stu2.student_profile.id,
+            status=AttendanceStatus.PRESENT.value,
+            marked_by_user_id=teacher.id,
+        )
+        db.session.add(rec)
+        db.session.commit()
+
+        admin_id, teacher_id, stu1_id, sess_id, rec_id, course_id = (
+            admin.id, teacher.id, stu1.id, sess.id, rec.id, course.id
+        )
+
+    # 1. Cannot permanently delete own admin account
+    res_self = client.post(f'/admin/users/{admin_id}/delete-permanent', follow_redirects=True)
+    assert res_self.status_code == 200
+    assert b"cannot permanently delete your own" in res_self.data
+    with app.app_context():
+        assert db.session.get(User, admin_id) is not None
+
+    # 2. Permanently delete student account -> removes user and student profile
+    res_stu = client.post(f'/admin/users/{stu1_id}/delete-permanent', follow_redirects=True)
+    assert res_stu.status_code == 200
+    assert b"permanently deleted" in res_stu.data
+    with app.app_context():
+        assert db.session.get(User, stu1_id) is None
+        assert StudentProfile.query.filter_by(user_id=stu1_id).first() is None
+
+    # 3. Permanently delete teacher account -> Option A preserves historical session & attendance record
+    res_teacher = client.post(f'/admin/users/{teacher_id}/delete-permanent', follow_redirects=True)
+    assert res_teacher.status_code == 200
+    assert b"permanently deleted" in res_teacher.data
+    with app.app_context():
+        assert db.session.get(User, teacher_id) is None
+        preserved_sess = db.session.get(AttendanceSession, sess_id)
+        preserved_rec = db.session.get(AttendanceRecord, rec_id)
+        updated_course = db.session.get(Course, course_id)
+        assert preserved_sess is not None
+        assert preserved_sess.teacher_id is None
+        assert preserved_rec is not None
+        assert preserved_rec.marked_by_user_id is None
+        assert updated_course.teacher_id is None

@@ -24,7 +24,7 @@
           {% if course.teacher %}
             <span class="student-meta-item">
               <i class="bi bi-person text-primary"></i>
-              Instructor: <strong class="text-dark">{{ course.teacher.full_name }}</strong>
+              Instructor: <strong class="text-dark">{{ course.teacher.full_name if course.teacher else 'Unassigned' }}</strong>
             </span>
           {% endif %}
         </div>

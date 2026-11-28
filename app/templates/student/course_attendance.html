@@ -7,7 +7,7 @@
   <div>
     <span class="badge-code text-uppercase">{{ course.code }}</span>
     <h2 class="fw-bold mb-1 d-inline-block ms-2">{{ course.name }} — My Attendance</h2>
-    <p class="text-muted small mb-0">Instructor: <strong>{{ course.teacher.full_name }}</strong> | Academic Term: <strong>{{ course.term.name }}</strong></p>
+    <p class="text-muted small mb-0">Instructor: <strong>{{ course.teacher.full_name if course.teacher else 'Unassigned' }}</strong> | Academic Term: <strong>{{ course.term.name }}</strong></p>
   </div>
   <a href="{{ url_for('student.dashboard') }}" class="btn btn-outline-secondary btn-sm">&larr; Back to Dashboard</a>
 </div>

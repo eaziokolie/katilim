@@ -8,7 +8,7 @@
     <span class="badge bg-primary text-uppercase">{{ course.code }}</span>
     <h2 class="fw-bold mb-1 d-inline-block ms-2">{{ course.name }} — Attendance Report</h2>
     <div class="text-muted small">
-      Term: <strong>{{ course.term.name }}</strong> &bull; Instructor: <strong>{{ course.teacher.full_name }}</strong>
+      Term: <strong>{{ course.term.name }}</strong> &bull; Instructor: <strong>{{ course.teacher.full_name if course.teacher else 'Unassigned' }}</strong>
     </div>
   </div>
   <div class="d-flex gap-2 no-print">
