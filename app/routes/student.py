@@ -139,10 +139,16 @@ def dashboard():
     if selected_subject and selected_subject not in subjects_map:
         selected_subject = ''
 
+    selected_status = request.args.get('status', 'all').strip().lower()
+    valid_statuses = {s.value for s in AttendanceStatus}
+    if selected_status not in valid_statuses:
+        selected_status = 'all'
+
     filtered_subjects = [s for s in subjects_list if not selected_subject or s['name'] == selected_subject]
     filtered_history = [
         r for r in history_records
-        if not selected_subject or _session_subject(r.session) == selected_subject
+        if (not selected_subject or _session_subject(r.session) == selected_subject)
+        and (selected_status == 'all' or r.status == selected_status)
     ]
 
     page = request.args.get('page', 1, type=int)
@@ -163,7 +169,8 @@ def dashboard():
                            overall_stats=overall_stats,
                            subjects=subjects_list,
                            filtered_subjects=filtered_subjects,
-                           selected_subject=selected_subject)
+                           selected_subject=selected_subject,
+                           selected_status=selected_status)
 
 
 @student_bp.route('/sessions/<int:session_id>/mark', methods=['POST'])
@@ -325,6 +332,16 @@ def course_attendance(course_id):
 def record_dispute(record_id):
     profile = current_user.student_profile
     record = AttendanceRecord.query.filter_by(id=record_id, student_id=profile.id).first_or_404()
+
+    existing_rejected = CorrectionRequest.query.filter_by(
+        record_id=record.id,
+        student_id=profile.id,
+        status=CorrectionStatus.REJECTED.value
+    ).first()
+
+    if existing_rejected:
+        flash("Your attendance dispute for this record was rejected and is permanently closed.", "danger")
+        return redirect(url_for('student.corrections_list'))
 
     existing_pending = CorrectionRequest.query.filter_by(
         record_id=record.id,

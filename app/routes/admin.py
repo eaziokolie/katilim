@@ -54,30 +54,114 @@ def dashboard():
 
 @admin_bp.route('/users')
 def users_list():
-    role_filter = request.args.get('role', '')
+    role_filter = request.args.get('role', '').strip()
+    course_filter = request.args.get('course', '').strip()
+    year_filter = request.args.get('academic_year', type=int)
+    group_filter = request.args.get('group_name', '').strip()
     search = request.args.get('search', '').strip()
     page = request.args.get('page', 1, type=int)
     per_page = current_app.config.get('ITEMS_PER_PAGE', 15)
 
-    query = User.query
+    available_courses = get_available_courses()
+    available_groups = get_available_groups()
+
+    # Build course+year -> groups mapping from actual student/teacher assignments
+    groups_by_course_year = {}
+    for sp_course, sp_year, sp_group in db.session.query(
+        StudentProfile.course, StudentProfile.academic_year, StudentProfile.group_name
+    ).distinct().all():
+        if sp_course and sp_year and sp_group:
+            key = f"{sp_course}||{sp_year}"
+            groups_by_course_year.setdefault(key, set()).add(sp_group)
+    for ta_course, ta_year, ta_group in db.session.query(
+        TeacherGroupAssignment.course, TeacherGroupAssignment.academic_year, TeacherGroupAssignment.group_name
+    ).distinct().all():
+        if ta_course and ta_year and ta_group:
+            key = f"{ta_course}||{ta_year}"
+            groups_by_course_year.setdefault(key, set()).add(ta_group)
+    groups_by_course_year = {k: sorted(v) for k, v in groups_by_course_year.items()}
+
+    # Scope Group dropdown options to the selected course & academic year when present
+    if course_filter and year_filter:
+        scoped_groups = groups_by_course_year.get(f"{course_filter}||{year_filter}") or available_groups
+    elif course_filter:
+        found = set()
+        for k, vals in groups_by_course_year.items():
+            if k.startswith(f"{course_filter}||"):
+                found.update(vals)
+        scoped_groups = sorted(found) if found else available_groups
+    elif year_filter:
+        found = set()
+        for k, vals in groups_by_course_year.items():
+            if k.endswith(f"||{year_filter}"):
+                found.update(vals)
+        scoped_groups = sorted(found) if found else available_groups
+    else:
+        scoped_groups = available_groups
+
+    query = User.query.outerjoin(StudentProfile, StudentProfile.user_id == User.id)
 
     if role_filter in [r.value for r in UserRole]:
-        query = query.filter_by(role=role_filter)
+        query = query.filter(User.role == role_filter)
+
+    if course_filter or year_filter or group_filter:
+        student_conds = [StudentProfile.id.isnot(None)]
+        teacher_conds = []
+        if course_filter:
+            student_conds.append(StudentProfile.course == course_filter)
+            teacher_conds.append(TeacherGroupAssignment.course == course_filter)
+        if year_filter in STANDARD_YEARS:
+            student_conds.append(StudentProfile.academic_year == year_filter)
+            teacher_conds.append(TeacherGroupAssignment.academic_year == year_filter)
+        if group_filter:
+            student_conds.append(StudentProfile.group_name == group_filter)
+            teacher_conds.append(TeacherGroupAssignment.group_name == group_filter)
+
+        matching_teacher_ids = [
+            row[0] for row in db.session.query(TeacherGroupAssignment.teacher_id)
+            .filter(*teacher_conds).distinct().all()
+        ] if teacher_conds else []
+
+        if role_filter == UserRole.STUDENT.value:
+            query = query.filter(*student_conds)
+        elif role_filter == UserRole.TEACHER.value:
+            query = query.filter(User.id.in_(matching_teacher_ids)) if matching_teacher_ids else query.filter(db.false())
+        elif role_filter == UserRole.ADMIN.value:
+            query = query.filter(db.false())
+        else:
+            teacher_match = User.id.in_(matching_teacher_ids) if matching_teacher_ids else db.false()
+            query = query.filter(db.or_(db.and_(*student_conds), teacher_match))
 
     if search:
         search_like = f"%{search}%"
+        full_name_expr = User.first_name + ' ' + User.last_name
         query = query.filter(
             db.or_(
                 User.username.ilike(search_like),
                 User.email.ilike(search_like),
                 User.first_name.ilike(search_like),
                 User.last_name.ilike(search_like),
+                full_name_expr.ilike(search_like),
+                StudentProfile.student_index_number.ilike(search_like),
             )
         )
 
-    users_pagination = query.order_by(User.last_name.asc()).paginate(page=page, per_page=per_page)
-    return render_template('admin/users_list.html', users=users_pagination.items,
-                           pagination=users_pagination, role_filter=role_filter, search=search)
+    users_pagination = query.order_by(User.last_name.asc(), User.first_name.asc()).paginate(page=page, per_page=per_page)
+    return render_template(
+        'admin/users_list.html',
+        users=users_pagination.items,
+        pagination=users_pagination,
+        role_filter=role_filter,
+        course_filter=course_filter,
+        year_filter=year_filter,
+        group_filter=group_filter,
+        search=search,
+        courses=available_courses,
+        years=STANDARD_YEARS,
+        groups=scoped_groups,
+        all_groups=available_groups,
+        groups_by_course_year=groups_by_course_year,
+    )
 
 
 @admin_bp.route('/users/new', methods=['GET', 'POST'])
@@ -552,9 +636,11 @@ def student_groups():
         query = query.filter(StudentProfile.group_name == group_filter)
     if search:
         like = f"%{search}%"
+        full_name_expr = User.first_name + ' ' + User.last_name
         query = query.filter(or_(
             User.first_name.ilike(like),
             User.last_name.ilike(like),
+            full_name_expr.ilike(like),
             User.username.ilike(like),
             User.email.ilike(like),
             StudentProfile.student_index_number.ilike(like),
@@ -578,3 +664,91 @@ def student_groups():
         group_filter=group_filter,
         search=search
     )
+
+
+@admin_bp.route('/sessions')
+def sessions_list():
+    """Admin Attendance Session Management: view, filter, inspect, and delete any teacher's sessions."""
+    from datetime import datetime as dt
+
+    teacher_filter = request.args.get('teacher_id', type=int)
+    course_filter = request.args.get('course', '').strip()
+    subject_filter = request.args.get('subject', '').strip()
+    year_filter = request.args.get('academic_year', type=int)
+    group_filter = request.args.get('group_name', '').strip()
+    date_filter = request.args.get('session_date', '').strip()
+    status_filter = request.args.get('status', '').strip().lower()
+    page = request.args.get('page', 1, type=int)
+    per_page = current_app.config.get('ITEMS_PER_PAGE', 15)
+
+    query = AttendanceSession.query.join(Course, Course.id == AttendanceSession.course_id)
+
+    if teacher_filter:
+        query = query.filter(AttendanceSession.teacher_id == teacher_filter)
+    if course_filter:
+        query = query.filter(Course.name == course_filter)
+    if subject_filter:
+        like = f"%{subject_filter}%"
+        query = query.filter(or_(
+            AttendanceSession.subject.ilike(like),
+            AttendanceSession.title.ilike(like),
+        ))
+    if year_filter in STANDARD_YEARS:
+        query = query.filter(AttendanceSession.academic_year == year_filter)
+    if group_filter:
+        query = query.filter(AttendanceSession.group_name == group_filter)
+    if date_filter:
+        try:
+            parsed_date = dt.strptime(date_filter, '%Y-%m-%d').date()
+            query = query.filter(AttendanceSession.session_date == parsed_date)
+        except ValueError:
+            pass
+    if status_filter == 'open':
+        query = query.filter(AttendanceSession.is_active == True)
+    elif status_filter == 'closed':
+        query = query.filter(AttendanceSession.is_active == False)
+
+    sessions_pagination = query.order_by(
+        AttendanceSession.session_date.desc(),
+        AttendanceSession.created_at.desc()
+    ).paginate(page=page, per_page=per_page)
+
+    teachers = User.query.filter_by(role=UserRole.TEACHER.value).order_by(User.last_name.asc()).all()
+
+    return render_template(
+        'admin/sessions_list.html',
+        sessions=sessions_pagination.items,
+        pagination=sessions_pagination,
+        teachers=teachers,
+        courses=get_available_courses(),
+        years=STANDARD_YEARS,
+        groups=get_available_groups(),
+        teacher_filter=teacher_filter,
+        course_filter=course_filter,
+        subject_filter=subject_filter,
+        year_filter=year_filter,
+        group_filter=group_filter,
+        date_filter=date_filter,
+        status_filter=status_filter,
+    )
+
+
+@admin_bp.route('/sessions/<int:session_id>/delete', methods=['POST'])
+def session_delete(session_id):
+    """Admin deletes any attendance session along with its related attendance records and disputes."""
+    session = db.get_or_404(AttendanceSession, session_id)
+    title = session.title
+    course_name = session.course.name if session.course else ''
+    teacher_name = session.teacher.full_name if session.teacher else 'Unknown'
+
+    db.session.delete(session)
+    db.session.commit()
+
+    log_action(
+        'ADMIN_DELETE_SESSION',
+        target_type='AttendanceSession',
+        target_id=session_id,
+        details=f"Admin deleted attendance session '{title}' ({course_name}, Teacher: {teacher_name})."
+    )
+    flash(f"Attendance session '{title}' and its associated records were deleted.", 'info')
+    return redirect(url_for('admin.sessions_list'))

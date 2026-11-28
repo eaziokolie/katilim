@@ -96,6 +96,14 @@ class AttendanceRecord(db.Model):
     corrections = db.relationship('CorrectionRequest', backref='record', lazy='dynamic', cascade='all, delete-orphan')
 
     @property
+    def has_pending_dispute(self) -> bool:
+        return self.corrections.filter_by(status=CorrectionStatus.PENDING.value).first() is not None
+
+    @property
+    def has_rejected_dispute(self) -> bool:
+        return self.corrections.filter_by(status=CorrectionStatus.REJECTED.value).first() is not None
+
+    @property
     def check_label(self) -> str:
         if self.status == AttendanceStatus.PRESENT.value:
             if self.check_type == 'self_checked' or (self.student_profile and self.marked_by_user_id == self.student_profile.user_id):

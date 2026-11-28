@@ -42,7 +42,7 @@
     <div class="card p-3 border">
       <span class="text-secondary small d-block">Total Sessions Recorded</span>
       <h3 class="fw-bold mb-0 text-dark">{{ stats.sessions_count }}</h3>
-      <span class="text-muted small">Across all faculties</span>
+      <a href="{{ url_for('admin.sessions_list') }}" class="small text-decoration-none">Manage Sessions &rarr;</a>
     </div>
   </div>
 

@@ -85,7 +85,11 @@
             </td>
             <td class="small text-muted">{{ r.remarks or '&mdash;'|safe }}</td>
             <td class="text-end">
-              {% if r.status in ['absent', 'late'] %}
+              {% if r.has_rejected_dispute %}
+                <span class="status-pill badge-absent" title="Dispute was rejected and is permanently closed">Dispute Closed</span>
+              {% elif r.has_pending_dispute %}
+                <span class="status-pill badge-late" title="Dispute is under teacher review">Dispute Pending</span>
+              {% elif r.status in ['absent', 'late'] %}
                 <a href="{{ url_for('student.record_dispute', record_id=r.id) }}" class="btn btn-outline-secondary btn-sm" title="Dispute or Request Correction">
                   <i class="bi bi-flag me-1"></i> Dispute / Correct
                 </a>

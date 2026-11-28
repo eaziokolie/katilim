@@ -202,6 +202,30 @@ def session_toggle_active(session_id):
     return redirect(url_for('teacher.session_take', session_id=session.id))
 
 
+@teacher_bp.route('/sessions/<int:session_id>/delete', methods=['POST'])
+def session_delete(session_id):
+    """Allow the owning teacher (or an Admin) to delete an attendance session."""
+    session = db.get_or_404(AttendanceSession, session_id)
+    verify_teacher_session_access(session)
+
+    title = session.title
+    course_name = session.course.name if session.course else ''
+    db.session.delete(session)
+    db.session.commit()
+
+    log_action(
+        'DELETE_ATTENDANCE_SESSION',
+        target_type='AttendanceSession',
+        target_id=session_id,
+        details=f"User {current_user.username} deleted attendance session '{title}' ({course_name})."
+    )
+    flash(f"Attendance session '{title}' has been deleted.", 'info')
+    next_url = request.form.get('next', '').strip()
+    if next_url and next_url.startswith('/'):
+        return redirect(next_url)
+    return redirect(url_for('teacher.dashboard'))
+
+
 @teacher_bp.route('/sessions/<int:session_id>/take', methods=['GET', 'POST'])
 def session_take(session_id):
     session = db.get_or_404(AttendanceSession, session_id)

@@ -70,18 +70,30 @@
         {% endif %}
       </div>
 
-      <form method="POST" action="{{ url_for('teacher.session_toggle_active', session_id=session.id) }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        {% if session.is_active %}
-          <button type="submit" class="btn btn-outline-danger btn-student-rect" data-confirm="Close attendance now?">
-            <i class="bi bi-stop-circle me-1"></i> Close Student Check-In
+      <div class="d-flex flex-wrap gap-2">
+        <form method="POST" action="{{ url_for('teacher.session_toggle_active', session_id=session.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          {% if session.is_active %}
+            <button type="submit" class="btn btn-outline-secondary btn-student-rect" data-confirm="Close attendance now?">
+              <i class="bi bi-stop-circle me-1"></i> Close Student Check-In
+            </button>
+          {% else %}
+            <button type="submit" class="btn btn-primary btn-student-rect">
+              <i class="bi bi-play-circle me-1"></i> Re-Open Student Check-In
+            </button>
+          {% endif %}
+        </form>
+        <form method="POST" action="{{ url_for('teacher.session_delete', session_id=session.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button
+            type="submit"
+            class="btn btn-outline-danger btn-student-rect"
+            data-confirm="Delete session '{{ session.title }}'? All attendance records and disputes for this session will be permanently removed."
+          >
+            <i class="bi bi-trash me-1"></i> Delete Session
           </button>
-        {% else %}
-          <button type="submit" class="btn btn-primary btn-student-rect">
-            <i class="bi bi-play-circle me-1"></i> Re-Open Student Check-In
-          </button>
-        {% endif %}
-      </form>
+        </form>
+      </div>
     </div>
   </div>
 

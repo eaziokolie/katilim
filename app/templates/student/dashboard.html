@@ -415,16 +415,19 @@
           <span class="status-pill status-pill-pending">{{ total_history_count }}</span>
         </div>
 
-        {% if history_records %}
-          <div class="d-flex flex-wrap gap-2">
-            <select id="historyStatusFilter" class="form-select form-select-sm" aria-label="Filter by attendance status" style="width: auto;">
-              <option value="all">All Statuses</option>
-              <option value="present">Present</option>
-              <option value="late">Late</option>
-              <option value="absent">Absent</option>
-              <option value="excused">Excused</option>
+        {% if all_history_count > 0 %}
+          <form method="GET" action="{{ url_for('student.dashboard') }}" id="studentHistoryFilterForm" class="d-flex flex-wrap gap-2">
+            {% if selected_subject %}
+              <input type="hidden" name="subject" value="{{ selected_subject }}">
+            {% endif %}
+            <select id="historyStatusFilter" name="status" class="form-select form-select-sm" aria-label="Filter by attendance status" style="width: auto;">
+              <option value="all" {{ 'selected' if selected_status == 'all' else '' }}>All Statuses</option>
+              <option value="present" {{ 'selected' if selected_status == 'present' else '' }}>Present</option>
+              <option value="late" {{ 'selected' if selected_status == 'late' else '' }}>Late</option>
+              <option value="absent" {{ 'selected' if selected_status == 'absent' else '' }}>Absent</option>
+              <option value="excused" {{ 'selected' if selected_status == 'excused' else '' }}>Excused</option>
             </select>
-          </div>
+          </form>
         {% endif %}
       </div>
 
@@ -481,7 +484,11 @@
                   <a href="{{ url_for('student.course_attendance', course_id=r.session.course_id) }}" class="btn btn-outline-primary btn-sm">
                     Details
                   </a>
-                  {% if r.status in ['absent', 'late'] %}
+                  {% if r.has_rejected_dispute %}
+                    <span class="status-pill badge-absent ms-1" title="Dispute was rejected and is permanently closed">Dispute Closed</span>
+                  {% elif r.has_pending_dispute %}
+                    <span class="status-pill badge-late ms-1" title="Dispute is under teacher review">Dispute Pending</span>
+                  {% elif r.status in ['absent', 'late'] %}
                     <a href="{{ url_for('student.record_dispute', record_id=r.id) }}" class="btn btn-outline-secondary btn-sm ms-1">
                       Dispute
                     </a>
@@ -504,10 +511,10 @@
           <span class="small text-secondary">Page {{ history_page }} of {{ history_total_pages }}</span>
           <div class="d-flex gap-1">
             {% if history_page > 1 %}
-              <a href="{{ url_for('student.dashboard', subject=selected_subject or None, page=history_page - 1) }}" class="btn btn-outline-secondary btn-sm">Previous</a>
+              <a href="{{ url_for('student.dashboard', subject=selected_subject or None, status=selected_status if selected_status != 'all' else None, page=history_page - 1) }}" class="btn btn-outline-secondary btn-sm">Previous</a>
             {% endif %}
             {% if history_page < history_total_pages %}
-              <a href="{{ url_for('student.dashboard', subject=selected_subject or None, page=history_page + 1) }}" class="btn btn-outline-secondary btn-sm">Next</a>
+              <a href="{{ url_for('student.dashboard', subject=selected_subject or None, status=selected_status if selected_status != 'all' else None, page=history_page + 1) }}" class="btn btn-outline-secondary btn-sm">Next</a>
             {% endif %}
           </div>
         </div>

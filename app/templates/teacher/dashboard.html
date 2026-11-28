@@ -167,10 +167,20 @@
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <button
                     type="submit"
-                    class="btn btn-outline-danger btn-student-rect"
+                    class="btn btn-outline-secondary btn-student-rect"
                     data-confirm="Close this session? Students will no longer be able to self-check-in."
                   >
                     <i class="bi bi-stop-circle me-1"></i> Close Session
+                  </button>
+                </form>
+                <form method="POST" action="{{ url_for('teacher.session_delete', session_id=sess.id) }}" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button
+                    type="submit"
+                    class="btn btn-outline-danger btn-student-rect"
+                    data-confirm="Delete session '{{ sess.title }}'? All attendance records and disputes for this session will be permanently removed."
+                  >
+                    <i class="bi bi-trash me-1"></i> Delete
                   </button>
                 </form>
               </div>
@@ -292,10 +302,20 @@
                     <span class="status-pill status-pill-pending">Closed</span>
                   {% endif %}
                 </td>
-                <td class="text-end">
+                <td class="text-end text-nowrap">
                   <a href="{{ url_for('teacher.session_take', session_id=sess.id) }}" class="btn btn-outline-primary btn-sm">
                     View Register
                   </a>
+                  <form method="POST" action="{{ url_for('teacher.session_delete', session_id=sess.id) }}" class="d-inline ms-1">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button
+                      type="submit"
+                      class="btn btn-outline-danger btn-sm"
+                      data-confirm="Delete session '{{ sess.title }}'? All attendance records and disputes for this session will be permanently removed."
+                    >
+                      Delete
+                    </button>
+                  </form>
                 </td>
               </tr>
             {% else %}

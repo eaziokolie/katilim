@@ -42,17 +42,66 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Student dashboard: client-side status filter for Attendance History
+  // Student dashboard: submit server-side status filter across all pages
   const statusFilter = document.getElementById('historyStatusFilter');
-  const historyTable = document.getElementById('attendanceHistoryTable');
-  if (statusFilter && historyTable) {
+  const historyFilterForm = document.getElementById('studentHistoryFilterForm');
+  if (statusFilter && historyFilterForm) {
     statusFilter.addEventListener('change', () => {
-      const selected = statusFilter.value;
-      historyTable.querySelectorAll('tbody tr[data-status]').forEach((row) => {
-        const match = selected === 'all' || row.getAttribute('data-status') === selected;
-        row.style.display = match ? '' : 'none';
-      });
+      historyFilterForm.submit();
     });
+  }
+
+  // Admin User Manager: dynamically scope Group options to selected Course & Academic Year
+  const adminUsersForm = document.getElementById('adminUsersFilterForm');
+  if (adminUsersForm) {
+    const courseSel = document.getElementById('userCourseFilter');
+    const yearSel = document.getElementById('userYearFilter');
+    const groupSel = document.getElementById('userGroupFilter');
+    let groupsMap = {};
+    let allGroups = [];
+    try {
+      groupsMap = JSON.parse(adminUsersForm.getAttribute('data-groups-map') || '{}');
+      allGroups = JSON.parse(adminUsersForm.getAttribute('data-all-groups') || '[]');
+    } catch (e) {
+      groupsMap = {};
+      allGroups = [];
+    }
+
+    const updateGroupOptions = () => {
+      if (!courseSel || !yearSel || !groupSel) return;
+      const c = courseSel.value;
+      const y = yearSel.value;
+      const prev = groupSel.value;
+      let opts = allGroups;
+
+      if (c && y) {
+        opts = groupsMap[`${c}||${y}`] || allGroups;
+      } else if (c) {
+        const s = new Set();
+        Object.keys(groupsMap).forEach((k) => {
+          if (k.startsWith(`${c}||`)) groupsMap[k].forEach((g) => s.add(g));
+        });
+        opts = s.size ? Array.from(s).sort() : allGroups;
+      } else if (y) {
+        const s = new Set();
+        Object.keys(groupsMap).forEach((k) => {
+          if (k.endsWith(`||${y}`)) groupsMap[k].forEach((g) => s.add(g));
+        });
+        opts = s.size ? Array.from(s).sort() : allGroups;
+      }
+
+      groupSel.innerHTML = '<option value="">All Groups</option>';
+      opts.forEach((g) => {
+        const opt = document.createElement('option');
+        opt.value = g;
+        opt.textContent = g;
+        if (g === prev) opt.selected = true;
+        groupSel.appendChild(opt);
+      });
+    };
+
+    if (courseSel) courseSel.addEventListener('change', updateGroupOptions);
+    if (yearSel) yearSel.addEventListener('change', updateGroupOptions);
   }
 
   // Teacher dashboard: client-side status filter for Recent Attendance Sessions
