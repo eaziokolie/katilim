@@ -34,9 +34,9 @@
   <!-- Primary Navigation Bar -->
   <nav class="navbar navbar-expand-lg navbar-dark navbar-uni sticky-top no-print">
     <div class="container-fluid px-lg-4">
-      <a class="navbar-brand d-flex align-items-center gap-2 fs-5" href="{{ url_for('main.index') }}">
-        <i class="bi bi-check2-square"></i>
-        <span><strong>KATILIM</strong></span>
+      <a class="navbar-brand katilim-brand d-flex align-items-center gap-2" href="{{ url_for('main.index') }}">
+        <i class="bi bi-check2-square katilim-brand-icon"></i>
+        <span class="katilim-brand-wordmark">KATILIM</span>
       </a>
       
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
@@ -142,22 +142,12 @@
                 <a class="nav-link" href="{{ url_for('student.corrections_list') }}"><i class="bi bi-clock-history me-1"></i> Correction Requests</a>
               </li>
             {% endif %}
-          {% else %}
-            <li class="nav-item">
-              <a class="nav-link" href="{{ url_for('main.index') }}">Portal Home</a>
-            </li>
-<li class="nav-item">
-  <a class="nav-link" href="{{ url_for('main.about') }}">About System</a>
-</li>
-<li class="nav-item">
-  <a class="nav-link" href="{{ url_for('portal.admin_login') }}">Admin</a>
-</li>
           {% endif %}
         </ul>
 
         <!-- Right Side User Menu -->
-        <ul class="navbar-nav align-items-lg-center">
-          {% if current_user.is_authenticated %}
+        {% if current_user.is_authenticated %}
+          <ul class="navbar-nav align-items-lg-center">
             <li class="nav-item dropdown">
               <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" id="userMenu" data-bs-toggle="dropdown">
                 <i class="bi bi-person-fill fs-5"></i>
@@ -166,37 +156,13 @@
               </a>
               <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                 <li><h6 class="dropdown-header">{{ current_user.email }}</h6></li>
-                <li><a class="dropdown-item" href="{{ url_for('auth.profile') }}"><i class="bi bi-key me-2"></i> Password & Security</a></li>
+                <li><a class="dropdown-item" href="{{ url_for('auth.profile') }}"><i class="bi bi-key me-2"></i> Password &amp; Security</a></li>
                 <li><hr class="dropdown-divider"></li>
                 <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-right me-2"></i> Sign Out</a></li>
               </ul>
             </li>
-          {% else %}
-            <li class="nav-item dropdown">
-              <a class="btn btn-outline-light btn-sm px-3 dropdown-toggle" href="#" id="publicSignInMenu" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                <i class="bi bi-box-arrow-in-right me-1"></i> Sign In
-              </a>
-              <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-labelledby="publicSignInMenu">
-                <li>
-                  <a class="dropdown-item" href="{{ url_for('portal.student_login') }}">
-                    <i class="bi bi-mortarboard me-2"></i> Student Sign In
-                  </a>
-                </li>
-                <li>
-                  <a class="dropdown-item" href="{{ url_for('portal.teacher_login') }}">
-                    <i class="bi bi-person-workspace me-2"></i> Teacher Sign In
-                  </a>
-                </li>
-                <li><hr class="dropdown-divider"></li>
-                <li>
-                  <a class="dropdown-item" href="{{ url_for('portal.admin_login') }}">
-                    <i class="bi bi-shield-lock me-2"></i> Administrator Sign In
-                  </a>
-                </li>
-              </ul>
-            </li>
-          {% endif %}
-        </ul>
+          </ul>
+        {% endif %}
       </div>
     </div>
   </nav>
@@ -227,6 +193,7 @@
         <strong>KATILIM</strong> &copy; 2026 &bull; Operated by Israel Okolie
       </div>
       <div class="mt-2 mt-md-0 d-flex gap-3">
+        <a href="{{ url_for('portal.admin_login') }}" class="text-secondary text-decoration-none fw-semibold">Administrator</a>
         <a href="{{ url_for('main.privacy_policy') }}" class="text-secondary text-decoration-none">Privacy Policy</a>
         <a href="{{ url_for('main.terms') }}" class="text-secondary text-decoration-none">Terms of Service</a>
       </div>

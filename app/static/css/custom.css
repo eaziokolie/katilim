@@ -688,6 +688,30 @@ footer {
 /* ==========================================================================
    Apple-Inspired Homepage Gallery & Landing Portal
    ========================================================================== */
+.katilim-brand {
+  padding: 0.2rem 0;
+  letter-spacing: 0.04em;
+  transition: opacity 0.2s ease;
+}
+
+.katilim-brand:hover {
+  opacity: 0.92;
+}
+
+.katilim-brand-icon {
+  font-size: 1.75rem;
+  line-height: 1;
+  color: #FFFFFF;
+}
+
+.katilim-brand-wordmark {
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #FFFFFF;
+  line-height: 1;
+}
+
 .katilim-landing {
   max-width: 1220px;
   margin: 0 auto;
