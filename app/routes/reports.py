@@ -3,7 +3,7 @@ import io
 from flask import Blueprint, render_template, Response, abort, request
 from flask_login import login_required, current_user
 from app.ext import db
-from app.models.academic import Course, StudentProfile
+from app.models.academic import Course, StudentProfile, TeacherGroupAssignment
 from app.models.attendance import AttendanceRecord, AttendanceSession, AttendanceStatus
 from app.services.attendance_service import calculate_course_overview, calculate_student_course_attendance, teacher_can_access_course
 from app.services.audit_service import log_action
@@ -25,6 +25,20 @@ def course_report(course_id):
 
     overview = calculate_course_overview(course_id)
     all_roster = overview.get('roster_stats', [])
+
+    # If a non-admin teacher has explicit group assignments for this course,
+    # scope the roster strictly to the (academic_year, group_name) groups they manage.
+    if not current_user.is_admin and current_user.is_teacher:
+        teacher_assignments = TeacherGroupAssignment.query.filter_by(
+            teacher_id=current_user.id,
+            course=course.name
+        ).all()
+        if teacher_assignments:
+            allowed_pairs = {(a.academic_year, a.group_name) for a in teacher_assignments}
+            all_roster = [
+                item for item in all_roster
+                if (item.get('academic_year'), item.get('group_name')) in allowed_pairs
+            ]
 
     search = request.args.get('search', '').strip()
     group_filter = request.args.get('group_name', '').strip()
@@ -51,6 +65,7 @@ def course_report(course_id):
         'reports/course_report.html',
         course=course,
         overview=overview,
+        total_roster_count=len(all_roster),
         filtered_roster=filtered_roster,
         available_groups=available_groups,
         search=search,

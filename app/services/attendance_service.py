@@ -287,6 +287,7 @@ def calculate_course_overview(course_id: int) -> Dict[str, Any]:
             'student_id': student.id,
             'full_name': student.user.full_name,
             'index_number': student.student_index_number,
+            'academic_year': student.academic_year,
             'group_name': student.group_name,
             'stats': {
                 'total_sessions': total,

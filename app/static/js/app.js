@@ -145,13 +145,24 @@ document.addEventListener('DOMContentLoaded', () => {
         labels: ['Present', 'Late', 'Absent', 'Excused'],
         datasets: [{
           data: breakdown,
-          backgroundColor: ['#15803D', '#A16207', '#B91C1C', '#2563EB']
+          backgroundColor: ['#15803D', '#A16207', '#B91C1C', '#2563EB'],
+          borderColor: '#FFFFFF',
+          borderWidth: 2,
+          hoverOffset: 6
         }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { position: 'bottom' } }
+        cutout: '66%',
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => ` ${ctx.label}: ${ctx.raw}`
+            }
+          }
+        }
       }
     });
   }
