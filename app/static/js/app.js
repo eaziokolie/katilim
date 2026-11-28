@@ -192,6 +192,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const track = galleryShell.querySelector('.apple-gallery-track');
     const slides = Array.from(galleryShell.querySelectorAll('.apple-gallery-slide'));
     const dots = Array.from(galleryShell.querySelectorAll('.apple-gallery-dot'));
+    const viewport = galleryShell.querySelector('.apple-gallery-viewport');
     const prevBtn = galleryShell.querySelector('.apple-gallery-arrow--prev');
     const nextBtn = galleryShell.querySelector('.apple-gallery-arrow--next');
     const toggleBtn = galleryShell.querySelector('.apple-gallery-toggle');
@@ -254,6 +255,19 @@ document.addEventListener('DOMContentLoaded', () => {
           : '<i class="bi bi-pause-fill"></i>';
       }
     };
+
+    if (viewport) {
+      viewport.addEventListener('click', (e) => {
+        const rect = viewport.getBoundingClientRect();
+        const clickX = e.clientX - rect.left;
+        if (clickX < rect.width * 0.25) {
+          goToSlide(currentIndex - 1);
+        } else {
+          goToSlide(currentIndex + 1);
+        }
+        startTimer();
+      });
+    }
 
     if (prevBtn) {
       prevBtn.addEventListener('click', () => {

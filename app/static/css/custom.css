@@ -756,6 +756,7 @@ footer {
   overflow: hidden;
   border-radius: 22px;
   box-shadow: 0 18px 44px rgba(15, 23, 42, 0.14);
+  cursor: pointer;
 }
 
 .apple-gallery-track {
