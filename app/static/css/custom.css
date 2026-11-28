@@ -690,7 +690,6 @@ footer {
    ========================================================================== */
 .katilim-brand {
   padding: 0.2rem 0;
-  letter-spacing: 0.04em;
   transition: opacity 0.2s ease;
 }
 
@@ -698,17 +697,41 @@ footer {
   opacity: 0.92;
 }
 
+.katilim-brand-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.42rem 1rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  color: #FFFFFF;
+}
+
 .katilim-brand-icon {
-  font-size: 1.75rem;
+  font-size: 1.3rem;
   line-height: 1;
   color: #FFFFFF;
 }
 
 .katilim-brand-wordmark {
-  font-size: 1.55rem;
+  font-size: 1.15rem;
   font-weight: 800;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   color: #FFFFFF;
+  line-height: 1;
+}
+
+.katilim-brand-sep {
+  opacity: 0.7;
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.katilim-brand-motto {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.92);
   line-height: 1;
 }
 
