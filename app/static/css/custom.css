@@ -689,49 +689,52 @@ footer {
    Apple-Inspired Homepage Gallery & Landing Portal
    ========================================================================== */
 .katilim-brand {
-  padding: 0.2rem 0;
-  transition: opacity 0.2s ease;
+  padding: 0.25rem 0;
+  gap: 0.7rem !important;
+  text-decoration: none;
+  transition: transform 0.2s ease, opacity 0.2s ease;
 }
 
 .katilim-brand:hover {
-  opacity: 0.92;
+  opacity: 0.96;
+  transform: translateY(-0.5px);
 }
 
-.katilim-brand-pill {
+.katilim-logo-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%);
+  color: #FFFFFF;
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.42rem 1rem;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.13);
-  border: 1px solid rgba(255, 255, 255, 0.26);
-  color: #FFFFFF;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  flex-shrink: 0;
 }
 
-.katilim-brand-icon {
-  font-size: 1.3rem;
+.katilim-logo-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   line-height: 1;
-  color: #FFFFFF;
 }
 
 .katilim-brand-wordmark {
-  font-size: 1.15rem;
+  font-size: 1.32rem;
   font-weight: 800;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.08em;
   color: #FFFFFF;
-  line-height: 1;
-}
-
-.katilim-brand-sep {
-  opacity: 0.7;
-  font-size: 0.95rem;
-  line-height: 1;
+  line-height: 1.05;
 }
 
 .katilim-brand-motto {
-  font-size: 0.9rem;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.92);
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(219, 234, 254, 0.86);
+  margin-top: 2px;
   line-height: 1;
 }
 
