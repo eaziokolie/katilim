@@ -134,4 +134,56 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
   }
+
+  // Course Report Charts (CSP-safe Chart.js initialization)
+  const statusCanvas = document.getElementById('statusChart');
+  if (statusCanvas && typeof Chart !== 'undefined') {
+    const breakdown = JSON.parse(statusCanvas.getAttribute('data-breakdown') || '[0,0,0,0]');
+    new Chart(statusCanvas.getContext('2d'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Present', 'Late', 'Absent', 'Excused'],
+        datasets: [{
+          data: breakdown,
+          backgroundColor: ['#15803D', '#A16207', '#B91C1C', '#2563EB']
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom' } }
+      }
+    });
+  }
+
+  const rosterCanvas = document.getElementById('rosterChart');
+  if (rosterCanvas && typeof Chart !== 'undefined') {
+    const labels = JSON.parse(rosterCanvas.getAttribute('data-labels') || '[]');
+    const rates = JSON.parse(rosterCanvas.getAttribute('data-rates') || '[]');
+    const barColors = rates.map((r) => (r < 75 ? '#B91C1C' : '#15803D'));
+    new Chart(rosterCanvas.getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [{
+          label: 'Attendance Rate (%)',
+          data: rates,
+          backgroundColor: barColors,
+          borderRadius: 4
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: {
+            min: 0,
+            max: 100,
+            ticks: { callback: (v) => v + '%' }
+          }
+        },
+        plugins: { legend: { display: false } }
+      }
+    });
+  }
 });
