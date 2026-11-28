@@ -135,6 +135,57 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Admin User Management: populate Permanent Deletion Warning Modal (CSP-safe)
+  const permDeleteModal = document.getElementById('permanentDeleteUserModal');
+  if (permDeleteModal) {
+    permDeleteModal.addEventListener('show.bs.modal', (event) => {
+      const trigger = event.relatedTarget;
+      if (!trigger) return;
+
+      const deleteUrl = trigger.getAttribute('data-delete-url') || '';
+      const fullName = trigger.getAttribute('data-user-name') || 'this user';
+      const username = trigger.getAttribute('data-user-username') || '';
+      const role = trigger.getAttribute('data-user-role') || 'student';
+
+      const form = document.getElementById('permanentDeleteUserForm');
+      const nameEl = document.getElementById('permDeleteUserName');
+      const userEl = document.getElementById('permDeleteUsername');
+      const impactList = document.getElementById('permDeleteImpactList');
+
+      if (form) form.setAttribute('action', deleteUrl);
+      if (nameEl) nameEl.textContent = fullName;
+      if (userEl) userEl.textContent = username ? `@${username}` : '';
+
+      if (impactList) {
+        let bullets = [];
+        if (role === 'student') {
+          bullets = [
+            'The student account and login credentials will be permanently deleted.',
+            'Their student profile, course enrollments, attendance records, and correction disputes will be permanently removed.',
+            'This student will no longer appear in course rosters or attendance reports.'
+          ];
+        } else if (role === 'teacher') {
+          bullets = [
+            'The teacher account, login credentials, and all teacher group assignments will be permanently deleted.',
+            'Any courses assigned to this teacher will be marked as Unassigned.',
+            'Past attendance sessions and student attendance records will be preserved (detached from this teacher).'
+          ];
+        } else {
+          bullets = [
+            'The administrator account and login credentials will be permanently deleted.',
+            'Historical system audit logs will be preserved.'
+          ];
+        }
+        impactList.innerHTML = '';
+        bullets.forEach((text) => {
+          const li = document.createElement('li');
+          li.textContent = text;
+          impactList.appendChild(li);
+        });
+      }
+    });
+  }
+
   // Course Report Chart (CSP-safe Chart.js initialization)
   const statusCanvas = document.getElementById('statusChart');
   if (statusCanvas && typeof Chart !== 'undefined') {

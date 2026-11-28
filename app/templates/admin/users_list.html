@@ -177,16 +177,18 @@
                     </li>
                     <li><hr class="dropdown-divider"></li>
                     <li>
-                      <form method="POST" action="{{ url_for('admin.user_delete_permanent', user_id=u.id) }}">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button
-                          type="submit"
-                          class="dropdown-item text-danger fw-semibold"
-                          data-confirm="PERMANENTLY DELETE {{ u.full_name }} (@{{ u.username }})? This action cannot be undone and will completely remove this account."
-                        >
-                          <i class="bi bi-trash3 me-2"></i> Deactivate Permanently
-                        </button>
-                      </form>
+                      <button
+                        type="button"
+                        class="dropdown-item text-danger fw-semibold"
+                        data-bs-toggle="modal"
+                        data-bs-target="#permanentDeleteUserModal"
+                        data-delete-url="{{ url_for('admin.user_delete_permanent', user_id=u.id) }}"
+                        data-user-name="{{ u.full_name }}"
+                        data-user-username="{{ u.username }}"
+                        data-user-role="{{ u.role }}"
+                      >
+                        <i class="bi bi-trash3 me-2"></i> Deactivate Permanently
+                      </button>
                     </li>
                   </ul>
                 </div>
@@ -237,4 +239,48 @@
   </ul>
 </nav>
 {% endif %}
+
+<!-- Permanent Deletion Warning Modal -->
+<div class="modal fade" id="permanentDeleteUserModal" tabindex="-1" aria-labelledby="permanentDeleteUserModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-danger border-2 shadow">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title fw-bold d-flex align-items-center gap-2" id="permanentDeleteUserModalLabel">
+          <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+          Permanent Account Deletion Warning
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-danger border-danger mb-3">
+          <div class="fw-bold mb-1">
+            You are about to permanently delete <span id="permDeleteUserName"></span> (<code id="permDeleteUsername"></code>).
+          </div>
+          <div class="small mb-0">
+            This action is <strong>irreversible</strong> and cannot be undone.
+          </div>
+        </div>
+
+        <p class="fw-semibold small text-dark mb-2">What will happen if you continue:</p>
+        <ul class="small text-secondary mb-3 ps-3" id="permDeleteImpactList">
+          <li>The account and login credentials will be permanently removed from KATILIM.</li>
+        </ul>
+
+        <div class="p-2 rounded bg-light border small text-muted">
+          <i class="bi bi-info-circle me-1 text-primary"></i>
+          If you only want to block sign-in while keeping this account recoverable, cancel and choose <strong>Deactivate Temporarily</strong> instead.
+        </div>
+      </div>
+      <div class="modal-footer bg-light">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <form id="permanentDeleteUserForm" method="POST" action="">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-danger fw-semibold">
+            <i class="bi bi-trash3-fill me-1"></i> Yes, Permanently Delete
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock %}
