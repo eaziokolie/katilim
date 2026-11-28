@@ -32,6 +32,8 @@ class User(UserMixin, db.Model):
     )
     password_reset_token = db.Column(db.String(256), nullable=True, unique=True)
     password_reset_expires = db.Column(db.DateTime, nullable=True)
+    legal_acknowledged_version = db.Column(db.String(32), nullable=True)
+    legal_acknowledged_at = db.Column(db.DateTime, nullable=True)
 
     # Relationships
     student_profile = db.relationship('StudentProfile', backref='user', uselist=False, cascade='all, delete-orphan')
@@ -50,8 +52,10 @@ class User(UserMixin, db.Model):
 
     def generate_password_reset_token(self, expires_in_minutes: int = 30) -> str:
         """Generate a time-limited, single-use password reset token."""
-        serializer = URLSafeTimedSerializer(db.engine.url.render_as_string(hide_password=False) if False else self._secret())
-        token = serializer.dumps(self.username, salt='password-reset')
+        from flask import current_app
+        serializer = URLSafeTimedSerializer(self._secret())
+        salt = current_app.config.get('PASSWORD_RESET_TOKEN_SALT', 'password-reset-salt')
+        token = serializer.dumps(self.username, salt=salt)
         self.password_reset_token = token
         self.password_reset_expires = datetime.now(timezone.utc) + timedelta(minutes=expires_in_minutes)
         db.session.add(self)
@@ -68,8 +72,9 @@ class User(UserMixin, db.Model):
         """Verify a password reset token and return the User if valid, else None."""
         from flask import current_app
         serializer = URLSafeTimedSerializer(current_app.config['SECRET_KEY'])
+        salt = current_app.config.get('PASSWORD_RESET_TOKEN_SALT', 'password-reset-salt')
         try:
-            username = serializer.loads(token, salt='password-reset', max_age=current_app.config.get('PASSWORD_RESET_EXPIRY_MINUTES', 30) * 60)
+            username = serializer.loads(token, salt=salt, max_age=current_app.config.get('PASSWORD_RESET_EXPIRY_MINUTES', 30) * 60)
         except Exception:
             return None
         user = User.query.filter_by(username=username).first()

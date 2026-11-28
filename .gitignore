@@ -13,9 +13,16 @@ ENV/
 
 # Environment Variables & Secrets
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.log
 
 # SQLite Database & Storage
 *.db
+*.sqlite
 *.sqlite3
 instance/
 

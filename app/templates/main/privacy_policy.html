@@ -1,26 +1,222 @@
 {% extends "base.html" %}
-{% block title %}Privacy Policy{% endblock %}
+
+{% block title %}Privacy Policy — KATILIM{% endblock %}
+
 {% block content %}
-<div class="container" style="max-width:800px">
-  <h2>Privacy Policy</h2>
-  <p>This Privacy Policy describes how the Web-Based Attendance Management System handles personal information. The system was developed by Israel Okolie.</p>
-  <h4>Information Collected</h4>
-  <p>Account details, course and group assignments, attendance records, and login/session information.</p>
-  <h4>Use of Information</h4>
-  <p>To manage attendance, authenticate users, and operate the system.</p>
-  <h4>Access</h4>
-  <p>Students, teachers, and administrators access data according to their roles.</p>
-  <h4>Storage and Security</h4>
-  <p>Data is stored in the application database. [Placeholder: specific security controls and retention periods to be confirmed by the operator.]</p>
-  <h4>Sharing and Third Parties</h4>
-  <p>No third-party services are used beyond those verified by the operator. [Placeholder: confirm any integrations.]</p>
-  <h4>Retention and Deletion</h4>
-  <p>Retention periods are determined by the institution/operator. [Placeholder: confirm.]</p>
-  <h4>Rights and Contact</h4>
-  <p>Contact Israel Okolie, the developer, with privacy questions. [Placeholder: contact email].</p>
-  <h4>Cookies and Sessions</h4>
-  <p>Login sessions are used for authentication. [Placeholder: cookie details].</p>
-  <h4>Updates</h4>
-  <p>Policy may be updated; effective date: 2026.</p>
+<div class="container py-3" style="max-width: 900px;">
+  <div class="card border shadow-sm">
+    <div class="card-body p-4 p-md-5">
+      <div class="border-bottom pb-3 mb-4">
+        <div class="text-uppercase small fw-semibold text-primary mb-1" style="letter-spacing: 0.05em;">
+          Legal &amp; Data Protection
+        </div>
+        <h1 class="h3 fw-bold text-dark mb-2">KATILIM Privacy Policy</h1>
+        <div class="text-secondary small d-flex flex-wrap gap-3">
+          <span><strong>Version:</strong> {{ legal_version or '1.0' }}</span>
+          <span><strong>Last Updated:</strong> {{ legal_updated or 'November 28, 2026' }}</span>
+          <span><strong>Operator &amp; Privacy Contact:</strong> Israel Okolie</span>
+        </div>
+      </div>
+
+      <div class="alert alert-light border small text-secondary mb-4">
+        <i class="bi bi-info-circle text-primary me-1"></i>
+        <strong>Pre-Launch Notice:</strong> Items marked with <code>[Placeholder: ...]</code> represent legal or institutional details that must be confirmed by the operator and, where applicable, the educational institution before official production launch.
+      </div>
+
+      <section class="mb-4">
+        <h2 class="h5 fw-bold text-dark">1. Operator, Responsibility, and Data Protection Role</h2>
+        <p class="text-secondary">
+          KATILIM is a web-based educational attendance management system operated by <strong>Israel Okolie</strong>.
+          Israel Okolie is the named operator and primary privacy contact for the operation of KATILIM and the handling of personal information processed through this application.
+        </p>
+        <p class="text-secondary mb-2">
+          <strong>Data Protection Role (Controller vs. Processor):</strong>
+        </p>
+        <ul class="text-secondary">
+          <li class="mb-1">
+            Where KATILIM is operated independently by <strong>Israel Okolie</strong> (for example, as an independent educational portal or pilot deployment), Israel Okolie acts as the <strong>Data Controller</strong> responsible for determining how personal data is handled within the application.
+          </li>
+          <li class="mb-1">
+            Where KATILIM is used by or on behalf of an educational institution (such as a university, faculty, or academic department) that determines the purposes and means of recording student attendance, that educational institution is legally the <strong>Data Controller</strong> and Israel Okolie acts as a <strong>Data Processor</strong> (or joint controller, depending on the formal agreement). Before live institutional deployment, a written institutional authorization and Data Processing Agreement (DPA) must be established to confirm this legal relationship.
+          </li>
+        </ul>
+        <p class="text-secondary small mb-0">
+          <code>[Placeholder: Confirm Institutional Data Controller Name, Official Authorization, and DPA Status]</code>
+        </p>
+      </section>
+
+      <section class="mb-4">
+        <h2 class="h5 fw-bold text-dark">2. Personal Information We Collect and Store</h2>
+        <p class="text-secondary">
+          KATILIM collects and stores only the personal information necessary to operate user accounts, academic structures, attendance registers, and attendance dispute workflows:
+        </p>
+        <ul class="text-secondary">
+          <li class="mb-2">
+            <strong>Account &amp; Identity Data:</strong> First name, last name, username, email address, system role (Student, Teacher, or Administrator), account status (Active or Disabled), and a cryptographically hashed password (plaintext passwords are never stored).
+          </li>
+          <li class="mb-2">
+            <strong>Student Academic Profile Data:</strong> Student index number, study program/course, academic year, group assignment, and active course enrollments.
+          </li>
+          <li class="mb-2">
+            <strong>Teacher Assignment Data:</strong> Assigned courses, academic years, student groups, and subjects taught.
+          </li>
+          <li class="mb-2">
+            <strong>Attendance &amp; Dispute Records:</strong> Attendance sessions (course, subject, topic, date, time, room), individual attendance statuses (<em>Present</em>, <em>Late</em>, <em>Absent</em>, <em>Excused</em>), check-in method (<em>Self-Checked</em> or <em>Checked by Teacher</em>), check-in timestamps, teacher remarks, and attendance correction/dispute requests (requested status, student explanation, review decision, reviewer comments, and review timestamps).
+          </li>
+          <li class="mb-2">
+            <strong>Legal Acknowledgement Records:</strong> The version of the Terms of Service and Privacy Policy acknowledged and the timestamp when the acknowledgement was recorded.
+          </li>
+          <li class="mb-0">
+            <strong>Technical, Session, and Security Audit Data:</strong> Authentication session cookies, CSRF protection tokens, temporary single-use password reset tokens (when requested), and security audit log entries recording administrative and account events (timestamp, actor account, action type, target record, summary details, and IP address).
+          </li>
+        </ul>
+      </section>
+
+      <section class="mb-4">
+        <h2 class="h5 fw-bold text-dark">3. Purposes and Legal Basis for Processing</h2>
+        <p class="text-secondary">
+          Each category of personal data is processed strictly for defined educational and operational purposes:
+        </p>
+        <ul class="text-secondary">
+          <li class="mb-1"><strong>Account Management &amp; Authentication:</strong> Creating, verifying, securing, and managing student, teacher, and administrator accounts.</li>
+          <li class="mb-1"><strong>Educational Administration:</strong> Organizing courses, academic terms, academic years, groups, course rosters, and teacher group assignments.</li>
+          <li class="mb-1"><strong>Attendance Tracking &amp; Reporting:</strong> Recording class attendance via teacher registers or time-limited 4-digit PIN self-check-ins, generating course and individual attendance summaries, and exporting CSV/printable reports for authorized staff and students.</li>
+          <li class="mb-1"><strong>Attendance Dispute Handling:</strong> Allowing students to submit correction requests for eligible attendance records and enabling teachers to review, approve, or permanently reject those disputes with an auditable decision history.</li>
+          <li class="mb-1"><strong>Security &amp; System Integrity:</strong> Preventing unauthorized access, enforcing rate limits, maintaining audit trails, and diagnosing technical errors.</li>
+        </ul>
+        <p class="text-secondary small mb-0">
+          Depending on the applicable legal framework (such as the EU GDPR), processing is grounded in the performance of an educational/institutional task, performance of a service requested by the user, compliance with institutional record-keeping obligations, or legitimate interests in system security — rather than relying on blanket consent. Where any optional feature requires consent, separate, specific, freely given, and withdrawable consent will be requested.
+        </p>
+      </section>
+
+      <section class="mb-4">
+        <h2 class="h5 fw-bold text-dark">4. Who Can Access Personal Information</h2>
+        <p class="text-secondary">
+          KATILIM enforces server-side role-based access control (RBAC) so users can only access information permitted for their role:
+        </p>
+        <ul class="text-secondary">
+          <li class="mb-1"><strong>Students:</strong> Can view only their own profile, enrolled courses, active attendance sessions matching their exact course, academic year, and group, their own attendance records, and their own dispute history. Students cannot view other students' private records.</li>
+          <li class="mb-1"><strong>Teachers:</strong> Can access only the courses and assigned <code>(course, academic year, group)</code> rosters they manage, create and delete their own attendance sessions, record/edit attendance, review disputes for their courses, and view/export reports scoped to their assigned groups. Teachers cannot delete another teacher's attendance sessions.</li>
+          <li class="mb-1"><strong>Administrators:</strong> Can manage user accounts, courses, academic terms, student and teacher group assignments, attendance sessions across all teachers, institutional settings, and security audit logs.</li>
+        </ul>
+      </section>
+
+      <section class="mb-4">
+        <h2 class="h5 fw-bold text-dark">5. Service Providers and Third-Party Infrastructure</h2>
+        <p class="text-secondary">
+          Based on the actual technical implementation of KATILIM, the following third-party providers are involved in delivering the service:
+        </p>
+        <ul class="text-secondary">
+          <li class="mb-1"><strong>Render (Hosting &amp; Managed PostgreSQL Database):</strong> Hosts the KATILIM web application and stores application data in a managed PostgreSQL database.</li>
+          <li class="mb-1"><strong>jsDelivr CDN:</strong> Delivers static frontend libraries (Bootstrap 5, Bootstrap Icons, Inter webfont, and Chart.js) directly to the user's browser; standard browser requests transmit your IP address and user-agent to the CDN.</li>
+          <li class="mb-1"><strong>Optional SMTP Email Provider:</strong> If an administrator configures an external SMTP server for password reset emails, your email address and reset link are transmitted through that mail server. When SMTP is not configured, no external email provider is used.</li>
+          <li class="mb-0"><strong>No AI, Advertising, or Analytics Trackers:</strong> KATILIM does <em>not</em> send student or teacher data to OpenAI or other AI providers, advertising networks, or third-party behavioral analytics tools.</li>
+        </ul>
+      </section>
+
+      <section class="mb-4">
+        <h2 class="h5 fw-bold text-dark">6. Cookies and Session Storage</h2>
+        <p class="text-secondary">
+          KATILIM uses only <strong>strictly necessary</strong> first-party cookies required to keep you signed in and protect your forms:
+        </p>
+        <ul class="text-secondary">
+          <li class="mb-1"><strong>Session Cookie:</strong> Maintains your authenticated login session and role context. Configured with <code>HttpOnly</code>, <code>SameSite=Lax</code>, and <code>Secure</code> (HTTPS) in production, and cleared when you sign out or when the session expires.</li>
+          <li class="mb-1"><strong>CSRF Protection Token:</strong> Used by Flask-WTF to protect form submissions against Cross-Site Request Forgery attacks.</li>
+          <li class="mb-0"><strong>No Advertising or Tracking Cookies:</strong> KATILIM does <em>not</em> set marketing, advertising, or third-party behavioral tracking cookies.</li>
+        </ul>
+      </section>
+
+      <section class="mb-4">
+        <h2 class="h5 fw-bold text-dark">7. How We Protect Personal Information</h2>
+        <p class="text-secondary">
+          KATILIM implements technical and organizational safeguards including:
+        </p>
+        <ul class="text-secondary">
+          <li class="mb-1">One-way cryptographic password hashing using Werkzeug (<code>scrypt</code>/PBKDF2); plaintext passwords are never stored.</li>
+          <li class="mb-1">Server-side role-based access control and object-level permission checks on every route.</li>
+          <li class="mb-1">Cross-Site Request Forgery (CSRF) tokens on state-changing forms and login/PIN/reset rate limiting.</li>
+          <li class="mb-1">Session cookies configured with <code>HttpOnly</code>, <code>SameSite=Lax</code>, and <code>Secure</code> (HTTPS) in production, along with security response headers including Content Security Policy (CSP), <code>X-Frame-Options: DENY</code>, and <code>X-Content-Type-Options: nosniff</code>.</li>
+          <li class="mb-1">Audit logging of administrative actions, authentication events, and attendance modifications.</li>
+        </ul>
+        <p class="text-secondary small mb-0">
+          While we apply reasonable technical safeguards, no internet-connected system or database can be guaranteed 100% secure against all threats.
+        </p>
+      </section>
+
+      <section class="mb-4">
+        <h2 class="h5 fw-bold text-dark">8. Data Retention and Account Deactivation</h2>
+        <p class="text-secondary">
+          Personal data is retained for as long as needed to support active academic terms, attendance verification, dispute resolution, and institutional record-keeping requirements. KATILIM does not automatically delete records on an automated timer.
+        </p>
+        <ul class="text-secondary">
+          <li class="mb-1"><strong>Temporary Deactivation:</strong> Disables sign-in while retaining the account and all associated academic and attendance records.</li>
+          <li class="mb-1"><strong>Permanent Account Deletion:</strong> Permanently deletes the user's login account, credentials, and active course enrollments (preventing appearance in future sessions). To preserve historical academic integrity, past attendance records already signed by a student may remain visible on historical attendance sheets as archived records (marked <em>Account Deleted</em>), past teacher-created sessions are preserved with the teacher detached, and security audit logs are preserved with the user reference detached.</li>
+          <li class="mb-0"><strong>Institutional Retention Schedule:</strong> <code>[Placeholder: Confirm retention duration per academic policy, e.g., duration of study + statutory archive period]</code>.</li>
+        </ul>
+      </section>
+
+      <section class="mb-4">
+        <h2 class="h5 fw-bold text-dark">9. When Information May Be Disclosed</h2>
+        <p class="text-secondary">
+          Personal information is not sold or rented. It may be disclosed only:
+        </p>
+        <ul class="text-secondary">
+          <li class="mb-1">To authorized teachers, administrators, and institutional academic staff according to their role permissions.</li>
+          <li class="mb-1">To technical infrastructure providers (such as Render) strictly as required to host and operate the application.</li>
+          <li class="mb-0">When required by applicable law, court order, or binding regulatory request, or when reasonably necessary to investigate security incidents or protect system integrity.</li>
+        </ul>
+      </section>
+
+      <section class="mb-4">
+        <h2 class="h5 fw-bold text-dark">10. Your Data Protection Rights</h2>
+        <p class="text-secondary">
+          Depending on your location and applicable data protection laws (including the EU/EEA General Data Protection Regulation — GDPR — where applicable), you may have the right to:
+        </p>
+        <ul class="text-secondary">
+          <li class="mb-1"><strong>Access</strong> a copy of the personal data held about you.</li>
+          <li class="mb-1"><strong>Rectification</strong> of inaccurate or incomplete personal information (including disputing inaccurate attendance records).</li>
+          <li class="mb-1"><strong>Erasure</strong> of your personal data, subject to lawful institutional or academic record-keeping obligations.</li>
+          <li class="mb-1"><strong>Restriction</strong> of processing or <strong>objection</strong> to certain processing activities where legally applicable.</li>
+          <li class="mb-1"><strong>Data Portability</strong> for data you provided in a structured, machine-readable format (such as CSV attendance exports).</li>
+          <li class="mb-1"><strong>Withdraw Consent</strong> at any time for any optional processing based on consent, without affecting prior lawful processing.</li>
+          <li class="mb-0"><strong>Lodge a Complaint</strong> with your national data protection supervisory authority (<code>[Placeholder: Applicable Supervisory Authority, e.g., UODO in Poland]</code>).</li>
+        </ul>
+      </section>
+
+      <section class="mb-4">
+        <h2 class="h5 fw-bold text-dark">11. Data Breaches, Requests, and Policy Updates</h2>
+        <ul class="text-secondary">
+          <li class="mb-2">
+            <strong>Correction &amp; Deletion Requests:</strong> Students and staff can request correction of account details or deletion of personal data by contacting the operator below. Requests will be verified for identity and coordinated with the educational institution where applicable.
+          </li>
+          <li class="mb-2">
+            <strong>Security Incidents &amp; Data Breaches:</strong> If a personal data breach affecting KATILIM is discovered, Israel Okolie will investigate the incident, take steps to contain and remediate it, and notify the relevant educational institution, supervisory authorities, and affected users where required by applicable law.
+          </li>
+          <li class="mb-0">
+            <strong>Policy Changes:</strong> This Privacy Policy may be updated to reflect operational, technical, or legal changes. The version number and effective date at the top of this page will be updated whenever material changes are made.
+          </li>
+        </ul>
+      </section>
+
+      <section class="mb-2">
+        <h2 class="h5 fw-bold text-dark">12. Contact Information</h2>
+        <div class="bg-light border rounded p-3 small text-secondary">
+          <div class="fw-bold text-dark mb-1">Operator &amp; Privacy Contact: Israel Okolie</div>
+          <div><strong>Email:</strong> <code>[Placeholder: Official privacy contact email for Israel Okolie]</code></div>
+          <div><strong>Correspondence Address:</strong> <code>[Placeholder: Official correspondence address to be confirmed]</code></div>
+          <div><strong>Institutional Data Protection Officer (if applicable):</strong> <code>[Placeholder: Confirm university DPO contact if deployed institutionally]</code></div>
+        </div>
+      </section>
+
+      <div class="mt-4 pt-3 border-top d-flex justify-content-between align-items-center">
+        <a href="{{ url_for('main.terms') }}" class="small fw-semibold text-decoration-none">
+          Read Terms of Service &rarr;
+        </a>
+        <a href="{{ url_for('main.index') }}" class="btn btn-outline-secondary btn-sm">
+          Return to KATILIM
+        </a>
+      </div>
+    </div>
+  </div>
 </div>
 {% endblock %}

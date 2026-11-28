@@ -24,6 +24,25 @@ def test_login_invalid_password(client, auth):
 
 
 def test_student_self_registration(client, app):
+    # Registration without ticking acknowledgement checkbox must be rejected
+    res_unchecked = client.post('/auth/register', data={
+        'username': 'newstudent',
+        'email': 'newstudent@wsb.wroclaw.pl',
+        'first_name': 'Tomasz',
+        'last_name': 'Nowak',
+        'student_index_number': '99887',
+        'course': 'Intro to Computer Science',
+        'academic_year': 'Year 1',
+        'group_name': 'Group 1',
+        'password': 'StudentPassword123!',
+        'password_confirm': 'StudentPassword123!',
+    }, follow_redirects=True)
+    assert res_unchecked.status_code == 200
+    assert b"Please acknowledge that you have read the Terms of Service and Privacy Policy." in res_unchecked.data
+    with app.app_context():
+        assert User.query.filter_by(username='newstudent').first() is None
+
+    # Registration with acknowledgement checkbox ticked succeeds and records version + timestamp
     res = client.post('/auth/register', data={
         'username': 'newstudent',
         'email': 'newstudent@wsb.wroclaw.pl',
@@ -34,7 +53,8 @@ def test_student_self_registration(client, app):
         'academic_year': 'Year 1',
         'group_name': 'Group 1',
         'password': 'StudentPassword123!',
-        'password_confirm': 'StudentPassword123!'
+        'password_confirm': 'StudentPassword123!',
+        'accept_legal': 'y',
     }, follow_redirects=True)
 
     assert res.status_code == 200
@@ -46,6 +66,44 @@ def test_student_self_registration(client, app):
         assert user.role == UserRole.STUDENT.value
         assert user.student_profile is not None
         assert user.student_profile.student_index_number == '99887'
+        assert user.legal_acknowledged_version == '1.0'
+        assert user.legal_acknowledged_at is not None
+
+
+def test_legal_pages_and_auth_links(client):
+    # Privacy Policy page
+    priv = client.get('/privacy-policy')
+    assert priv.status_code == 200
+    assert b"KATILIM Privacy Policy" in priv.data
+    assert b"Israel Okolie" in priv.data
+    assert b"Data Controller" in priv.data
+    assert b"Data Processor" in priv.data
+    assert b"Render" in priv.data
+
+    # Terms of Service accessible at both /terms-of-service and /terms-and-conditions
+    for path in ('/terms-of-service', '/terms-and-conditions'):
+        tos = client.get(path)
+        assert tos.status_code == 200
+        assert b"KATILIM Terms of Service" in tos.data
+        assert b"Israel Okolie" in tos.data
+
+    # Sign-in and Registration pages display clickable legal links
+    for auth_path in ('/auth/login', '/student/login', '/teacher/login', '/admin/login', '/auth/register'):
+        page = client.get(auth_path)
+        assert page.status_code == 200
+        assert b'/privacy-policy' in page.data
+        assert b'/terms-of-service' in page.data or b'/terms-and-conditions' in page.data
+
+
+def test_login_blocks_open_redirect(client):
+    res = client.post(
+        '/auth/login?next=//evil.example.com/phish',
+        data={'login': 'test_admin', 'password': 'AdminPass123!'},
+        follow_redirects=False,
+    )
+    assert res.status_code == 302
+    assert 'evil.example.com' not in res.headers.get('Location', '')
+    assert '/admin/dashboard' in res.headers.get('Location', '')
 
 
 def test_logout(client, auth):

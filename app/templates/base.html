@@ -202,20 +202,18 @@
     {% block content %}{% endblock %}
   </main>
 
-  <!-- University Footer -->
-  {% if request.path == '/' %}
+  <!-- Application Footer -->
   <footer class="bg-white border-top py-3 mt-auto no-print">
     <div class="container-fluid px-lg-4 d-flex flex-column flex-md-row justify-content-between align-items-center text-secondary small">
       <div>
-        <strong>KATILIM</strong> &copy; 2026 WSB Merito University in Wrocław &bull; Faculty of Finance and Management
+        <strong>KATILIM</strong> &copy; 2026 &bull; Operated by Israel Okolie
       </div>
-      <div class="mt-2 mt-md-0">
-        <a href="{{ url_for('main.privacy_policy') }}" class="text-secondary text-decoration-none me-3">Privacy Policy</a>
-        <a href="{{ url_for('main.terms') }}" class="text-secondary text-decoration-none">Terms and Conditions</a>
+      <div class="mt-2 mt-md-0 d-flex gap-3">
+        <a href="{{ url_for('main.privacy_policy') }}" class="text-secondary text-decoration-none">Privacy Policy</a>
+        <a href="{{ url_for('main.terms') }}" class="text-secondary text-decoration-none">Terms of Service</a>
       </div>
     </div>
   </footer>
-  {% endif %}
 
   <!-- Bootstrap JS -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>

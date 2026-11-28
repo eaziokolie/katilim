@@ -27,6 +27,11 @@ class StudentRegisterForm(FlaskForm):
     group_name = SelectField('Group', choices=[(g, g) for g in GROUPS], validators=[DataRequired()])
     password = PasswordField('Password', validators=[DataRequired(), Length(min=6)])
     password_confirm = PasswordField('Confirm Password', validators=[DataRequired(), EqualTo('password', message='Passwords must match')])
+    accept_legal = BooleanField(
+        'Legal Acknowledgement',
+        default=False,
+        validators=[DataRequired(message='Please acknowledge that you have read the Terms of Service and Privacy Policy.')]
+    )
     submit = SubmitField('Register as Student')
 
     def validate_username(self, username):

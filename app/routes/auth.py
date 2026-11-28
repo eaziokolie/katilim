@@ -1,18 +1,30 @@
+from datetime import datetime, timezone
 from email.message import EmailMessage
 import smtplib
+from urllib.parse import urlparse
 from flask import Blueprint, render_template, redirect, url_for, flash, request, current_app, session
 from flask_login import login_user, logout_user, login_required, current_user
 from app.ext import db, limiter
 from app.models.user import User, UserRole
 from app.models.academic import StudentProfile
 from app.forms.auth_forms import LoginForm, StudentRegisterForm, ChangePasswordForm, PasswordResetRequestForm, PasswordResetForm
+from app.routes.main import LEGAL_DOC_VERSION
 from app.services.audit_service import log_action
 
 auth_bp = Blueprint('auth', __name__, url_prefix='/auth')
 portal_bp = Blueprint('portal', __name__)
 
 
+def _is_safe_next_url(target: str) -> bool:
+    """Allow only relative in-app paths and reject protocol-relative or external URLs."""
+    if not target or not target.startswith('/') or target.startswith('//'):
+        return False
+    parsed = urlparse(target)
+    return parsed.scheme == '' and parsed.netloc == ''
+
+
 @auth_bp.route('/login', methods=['GET', 'POST'])
+@limiter.limit(lambda: current_app.config.get('RATELIMIT_LOGIN', '10 per minute'))
 def login():
     if current_user.is_authenticated:
         return redirect(url_for('main.index'))
@@ -34,7 +46,7 @@ def login():
             flash(f'Welcome back, {user.first_name}!', 'success')
 
             next_page = request.args.get('next')
-            if next_page and next_page.startswith('/'):
+            if _is_safe_next_url(next_page):
                 return redirect(next_page)
 
             if user.role == UserRole.ADMIN.value:
@@ -67,7 +79,9 @@ def register():
             first_name=form.first_name.data.strip(),
             last_name=form.last_name.data.strip(),
             role=UserRole.STUDENT.value,
-            is_active=True
+            is_active=True,
+            legal_acknowledged_version=LEGAL_DOC_VERSION,
+            legal_acknowledged_at=datetime.now(timezone.utc),
         )
         user.set_password(form.password.data)
         db.session.add(user)
@@ -128,10 +142,13 @@ def profile():
 
     return render_template('auth/profile.html', user=current_user, password_form=password_form)
 def _send_password_reset_email(user: User, reset_url: str) -> bool:
-    """Send password reset email via SMTP when MAIL_SERVER is configured; otherwise log it."""
+    """Send password reset email via SMTP when MAIL_SERVER is configured; log link only in debug mode."""
     mail_server = current_app.config.get('MAIL_SERVER')
     if not mail_server:
-        current_app.logger.info(f"Password reset link for {user.username}: {reset_url}")
+        if current_app.debug:
+            current_app.logger.info(f"[DEV ONLY] Password reset link for {user.username}: {reset_url}")
+        else:
+            current_app.logger.warning(f"Password reset requested for {user.username}, but MAIL_SERVER is not configured.")
         return False
 
     msg = EmailMessage()
@@ -173,11 +190,10 @@ def forgot_password():
                 _send_password_reset_email(user, reset_url)
             except Exception as exc:
                 current_app.logger.warning(f"SMTP send failed for {user.username}: {exc}")
-                current_app.logger.info(f"Password reset link for {user.username}: {reset_url}")
-            flash('If an account exists for that email, a password reset link has been generated. Check the server console for the reset link (development mode).', 'info')
+                if current_app.debug:
+                    current_app.logger.info(f"[DEV ONLY] Password reset link for {user.username}: {reset_url}")
             log_action('PASSWORD_RESET_REQUEST', target_type='User', target_id=user.id, details=f"Password reset requested for {user.username}.")
-        else:
-            flash('If an account exists for that email, a password reset link has been generated.', 'info')
+        flash('If an account exists for that email, password reset instructions have been processed.', 'info')
         return redirect(url_for('auth.login'))
 
     return render_template('auth/forgot_password.html', form=form)
@@ -251,7 +267,7 @@ def _portal_login(portal_name):
         flash('Welcome back, ' + user.first_name + '!', 'success')
 
         next_page = request.args.get('next')
-        if next_page and next_page.startswith('/') and portal_name in next_page:
+        if _is_safe_next_url(next_page) and portal_name in next_page:
             return redirect(next_page)
         return redirect(url_for(dashboard_endpoint))
 

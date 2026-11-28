@@ -24,13 +24,27 @@ def index():
                            active_courses_count=active_courses_count)
 
 
+LEGAL_DOC_VERSION = '1.0'
+LEGAL_DOC_UPDATED = 'November 28, 2026'
+
+
 @main_bp.route('/privacy-policy')
 def privacy_policy():
-    return render_template('main/privacy_policy.html')
+    return render_template(
+        'main/privacy_policy.html',
+        legal_version=LEGAL_DOC_VERSION,
+        legal_updated=LEGAL_DOC_UPDATED,
+    )
 
+
+@main_bp.route('/terms-of-service')
 @main_bp.route('/terms-and-conditions')
 def terms():
-    return render_template('main/terms.html')
+    return render_template(
+        'main/terms.html',
+        legal_version=LEGAL_DOC_VERSION,
+        legal_updated=LEGAL_DOC_UPDATED,
+    )
 
 @main_bp.route('/signin')
 def signin_select():
