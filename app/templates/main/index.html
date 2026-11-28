@@ -20,19 +20,8 @@
       </button>
 
       <div class="apple-gallery-track">
-        <!-- Slide 1: User Editorial Banner (Dark 16:9) -->
+        <!-- Slide 1: User Editorial Banner (Ivory 16:9) -->
         <div class="apple-gallery-slide is-active">
-          <div class="apple-slide-frame">
-            <img
-              src="{{ url_for('static', filename='img/slides/slide1.jpg') }}"
-              alt="Two questions about attendance — KATILIM"
-              class="apple-slide-img"
-            >
-          </div>
-        </div>
-
-        <!-- Slide 2: User Editorial Banner (Ivory 16:9) -->
-        <div class="apple-gallery-slide">
           <div class="apple-slide-frame apple-slide-frame--light">
             <img
               src="{{ url_for('static', filename='img/slides/slide2.jpg') }}"
@@ -42,18 +31,7 @@
           </div>
         </div>
 
-        <!-- Slide 3: Generated Editorial Banner (4-Digit PIN, Attendance Made Easy) -->
-        <div class="apple-gallery-slide">
-          <div class="apple-slide-frame">
-            <img
-              src="{{ url_for('static', filename='img/slides/slide6.jpg') }}"
-              alt="Four digits, five seconds — KATILIM Attendance made easy"
-              class="apple-slide-img"
-            >
-          </div>
-        </div>
-
-        <!-- Slide 4: User Lecture Hall Photo framed cleanly at native resolution -->
+        <!-- Slide 2: User Lecture Hall Photo framed cleanly at native resolution -->
         <div class="apple-gallery-slide">
           <div class="apple-slide-frame apple-slide-frame--light">
             <div class="apple-slide-split apple-slide-split--light">
@@ -77,7 +55,7 @@
           </div>
         </div>
 
-        <!-- Slide 5: User Portrait Amphitheater framed cleanly in split editorial card -->
+        <!-- Slide 3: User Portrait Amphitheater framed cleanly in split editorial card -->
         <div class="apple-gallery-slide">
           <div class="apple-slide-frame">
             <div class="apple-slide-split">
@@ -101,7 +79,7 @@
           </div>
         </div>
 
-        <!-- Slide 6: User Classroom Collaboration Photo framed cleanly at native resolution -->
+        <!-- Slide 4: User Classroom Collaboration Photo framed cleanly at native resolution -->
         <div class="apple-gallery-slide">
           <div class="apple-slide-frame">
             <div class="apple-slide-split">
@@ -124,24 +102,13 @@
             </div>
           </div>
         </div>
-
-        <!-- Slide 7: Generated Editorial Banner (Stay Above 75%, Attendance Made Easy) -->
-        <div class="apple-gallery-slide">
-          <div class="apple-slide-frame apple-slide-frame--light">
-            <img
-              src="{{ url_for('static', filename='img/slides/slide7.jpg') }}"
-              alt="Stay above 75% — KATILIM Attendance made easy"
-              class="apple-slide-img"
-            >
-          </div>
-        </div>
       </div>
     </div>
 
     <!-- Apple-style Progress Pill Dots -->
     <div class="apple-gallery-controls">
       <div class="apple-gallery-dots" role="tablist" aria-label="Slide navigation">
-        {% for idx in range(7) %}
+        {% for idx in range(4) %}
           <button
             type="button"
             class="apple-gallery-dot {{ 'is-active' if idx == 0 else '' }}"
