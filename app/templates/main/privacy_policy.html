@@ -52,7 +52,7 @@
             <strong>Legal Acknowledgement Records:</strong> The version of the Terms of Service and Privacy Policy acknowledged at registration and the UTC timestamp when it was recorded.
           </li>
           <li class="mb-0">
-            <strong>Technical, Session, and Security Audit Data:</strong> Authentication session cookies, CSRF protection tokens, temporary single-use password reset tokens when requested, and security audit log entries (timestamp, actor account, action type, target record, summary details, and IP address).
+            <strong>Technical, Session, and Security Audit Data:</strong> Authentication session cookies, CSRF protection tokens, and security audit log entries (timestamp, actor account, action type, target record, summary details, and IP address).
           </li>
         </ul>
       </section>
@@ -94,8 +94,7 @@
         <ul class="text-secondary">
           <li class="mb-1"><strong>Render (Web Hosting &amp; Managed PostgreSQL Database):</strong> Hosts the KATILIM web application and stores application data in a managed PostgreSQL database located in the United States (Oregon region).</li>
           <li class="mb-1"><strong>jsDelivr CDN:</strong> Serves static frontend assets (Bootstrap 5, Bootstrap Icons, Inter webfont, and Chart.js) to your browser; standard browser requests transmit your IP address and browser user-agent to the CDN.</li>
-          <li class="mb-1"><strong>Optional SMTP Email Server:</strong> If configured by the operator for password reset delivery, your email address and reset link are sent via the configured SMTP provider. When SMTP is not configured, no external email service is called.</li>
-          <li class="mb-0"><strong>No AI, Advertising, or Analytics Trackers:</strong> KATILIM does not send student, teacher, or administrator data to AI providers, advertising networks, or third-party behavioral analytics services.</li>
+          <li class="mb-0"><strong>No External Email, AI, Advertising, or Analytics Services:</strong> KATILIM does not use external SMTP/email marketing providers, AI providers, advertising networks, or third-party behavioral analytics services. Account password changes are handled directly by signed-in users or by an administrator.</li>
         </ul>
       </section>
 
@@ -126,7 +125,7 @@
         <ul class="text-secondary">
           <li class="mb-1">Cryptographic password hashing via Werkzeug (<code>scrypt</code>/PBKDF2); plaintext passwords are never stored.</li>
           <li class="mb-1">Server-side role-based access control and object-level ownership checks on routes.</li>
-          <li class="mb-1">CSRF protection on state-changing forms and rate limiting on sign-in, PIN check-in, and password reset endpoints.</li>
+          <li class="mb-1">CSRF protection on state-changing forms and rate limiting on sign-in and PIN check-in endpoints.</li>
           <li class="mb-1">HTTP security headers including Content Security Policy (CSP), <code>X-Frame-Options: DENY</code>, <code>X-Content-Type-Options: nosniff</code>, and HTTPS Strict-Transport-Security (HSTS) in production.</li>
           <li class="mb-1">Audit logging of sign-ins, administrative changes, and attendance edits.</li>
         </ul>
