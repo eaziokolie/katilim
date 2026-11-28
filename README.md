@@ -1,4 +1,4 @@
-# KATILIM — Attendance Made Easy
+# KATILIM  Attendance Made Easy
 
 KATILIM is a web-based educational attendance management system designed for students, teachers, and university administrators. It replaces paper sign-in sheets with fast digital check-ins, clear attendance tracking, and an organized dispute review workflow.
 
