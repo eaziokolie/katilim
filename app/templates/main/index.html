@@ -1,14 +1,14 @@
 {% extends "base.html" %}
-{% block title %}KATILIM — Attendance Made Simple{% endblock %}
+{% block title %}KATILIM — Attendance Made Easy{% endblock %}
 
 {% block content %}
 <div class="katilim-landing py-2 py-md-3">
 
-  <!-- Apple-Style Hero Slideshow -->
+  <!-- Apple-Style Hero Slideshow (15-second auto-advance, exact 16:9 frame) -->
   <section
     id="katilimAppleGallery"
     class="apple-gallery-shell mb-4"
-    data-interval="4000"
+    data-interval="15000"
     aria-label="KATILIM Featured Gallery"
   >
     <div class="apple-gallery-viewport">
@@ -20,7 +20,7 @@
       </button>
 
       <div class="apple-gallery-track">
-        <!-- Slide 1: User Editorial Banner -->
+        <!-- Slide 1: User Editorial Banner (Dark 16:9) -->
         <div class="apple-gallery-slide is-active">
           <div class="apple-slide-frame">
             <img
@@ -31,9 +31,9 @@
           </div>
         </div>
 
-        <!-- Slide 2: User Editorial Banner -->
+        <!-- Slide 2: User Editorial Banner (Ivory 16:9) -->
         <div class="apple-gallery-slide">
-          <div class="apple-slide-frame">
+          <div class="apple-slide-frame apple-slide-frame--light">
             <img
               src="{{ url_for('static', filename='img/slides/slide2.jpg') }}"
               alt="The Attendance Conversation — KATILIM"
@@ -42,33 +42,42 @@
           </div>
         </div>
 
-        <!-- Slide 3: Generated Editorial Banner (4-Digit PIN) -->
+        <!-- Slide 3: Generated Editorial Banner (4-Digit PIN, Attendance Made Easy) -->
         <div class="apple-gallery-slide">
           <div class="apple-slide-frame">
             <img
               src="{{ url_for('static', filename='img/slides/slide6.jpg') }}"
-              alt="Four digits, five seconds — KATILIM PIN check-in"
+              alt="Four digits, five seconds — KATILIM Attendance made easy"
               class="apple-slide-img"
             >
           </div>
         </div>
 
-        <!-- Slide 4: User Lecture Hall Photograph -->
+        <!-- Slide 4: User Lecture Hall Photo framed cleanly at native resolution -->
         <div class="apple-gallery-slide">
-          <div class="apple-slide-frame">
-            <img
-              src="{{ url_for('static', filename='img/slides/slide3.jpg') }}"
-              alt="University students engaged in a lecture hall"
-              class="apple-slide-img apple-slide-img--faces apple-slide-img--zoom"
-            >
-            <div class="apple-slide-caption">
-              <div class="apple-slide-caption-title">Every lecture counts.</div>
-              <p class="apple-slide-caption-sub">Verify your seat in seconds and keep your attendance record accurate from day one.</p>
+          <div class="apple-slide-frame apple-slide-frame--light">
+            <div class="apple-slide-split apple-slide-split--light">
+              <div class="apple-slide-split-media">
+                <img
+                  src="{{ url_for('static', filename='img/slides/slide3.jpg') }}"
+                  alt="University students engaged in a lecture hall"
+                >
+              </div>
+              <div class="apple-slide-split-copy">
+                <div class="apple-slide-eyebrow">In Every Lecture</div>
+                <h2 class="apple-slide-split-title">Every lecture counts.</h2>
+                <p class="apple-slide-split-desc">
+                  Verify your seat in seconds and keep your attendance record accurate from day one of the semester.
+                </p>
+                <span class="apple-slide-brand-pill">
+                  <i class="bi bi-check2-square"></i> KATILIM &bull; Attendance made easy
+                </span>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- Slide 5: User Portrait Amphitheater Polished into Editorial Split Card -->
+        <!-- Slide 5: User Portrait Amphitheater framed cleanly in split editorial card -->
         <div class="apple-gallery-slide">
           <div class="apple-slide-frame">
             <div class="apple-slide-split">
@@ -79,10 +88,10 @@
                   Lecturers post a session in one tap. Students check in from their laptop or phone with a live timestamp.
                 </p>
                 <span class="apple-slide-brand-pill">
-                  <i class="bi bi-check2-square"></i> KATILIM &bull; Attendance Made Simple
+                  <i class="bi bi-check2-square"></i> KATILIM &bull; Attendance made easy
                 </span>
               </div>
-              <div class="apple-slide-split-media">
+              <div class="apple-slide-split-media apple-slide-split-media--lower">
                 <img
                   src="{{ url_for('static', filename='img/slides/slide5.jpg') }}"
                   alt="Modern university amphitheater with students on laptops"
@@ -92,27 +101,36 @@
           </div>
         </div>
 
-        <!-- Slide 6: User Classroom Collaboration Photograph -->
+        <!-- Slide 6: User Classroom Collaboration Photo framed cleanly at native resolution -->
         <div class="apple-gallery-slide">
           <div class="apple-slide-frame">
-            <img
-              src="{{ url_for('static', filename='img/slides/slide4.jpg') }}"
-              alt="Students collaborating together around a laptop in class"
-              class="apple-slide-img apple-slide-img--faces apple-slide-img--zoom"
-            >
-            <div class="apple-slide-caption">
-              <div class="apple-slide-caption-title">Built for real student groups.</div>
-              <p class="apple-slide-caption-sub">Courses, academic years, and student groups stay cleanly organized all semester long.</p>
+            <div class="apple-slide-split">
+              <div class="apple-slide-split-copy">
+                <div class="apple-slide-eyebrow">Student Groups</div>
+                <h2 class="apple-slide-split-title">Built for real classrooms.</h2>
+                <p class="apple-slide-split-desc">
+                  Courses, academic years, and student groups stay cleanly organized all semester long.
+                </p>
+                <span class="apple-slide-brand-pill">
+                  <i class="bi bi-check2-square"></i> KATILIM &bull; Attendance made easy
+                </span>
+              </div>
+              <div class="apple-slide-split-media">
+                <img
+                  src="{{ url_for('static', filename='img/slides/slide4.jpg') }}"
+                  alt="Students collaborating together around a laptop in class"
+                >
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- Slide 7: Generated Editorial Banner (Stay Above 75%) -->
+        <!-- Slide 7: Generated Editorial Banner (Stay Above 75%, Attendance Made Easy) -->
         <div class="apple-gallery-slide">
-          <div class="apple-slide-frame">
+          <div class="apple-slide-frame apple-slide-frame--light">
             <img
               src="{{ url_for('static', filename='img/slides/slide7.jpg') }}"
-              alt="Stay above 75% — Know where you stand every week with KATILIM"
+              alt="Stay above 75% — KATILIM Attendance made easy"
               class="apple-slide-img"
             >
           </div>
@@ -139,7 +157,7 @@
     </div>
   </section>
 
-  <!-- Direct Portal Sign-In Cards (No extra /signin click needed) -->
+  <!-- Direct Portal Sign-In Cards -->
   <section class="row g-3 g-md-4 justify-content-center mb-4">
     <div class="col-md-6 col-lg-5">
       <div class="landing-portal-card d-flex flex-column justify-content-between">

@@ -696,6 +696,8 @@ footer {
 .apple-gallery-shell {
   position: relative;
   width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
   overflow: hidden;
   padding: 0.25rem 0 0.75rem;
   user-select: none;
@@ -706,6 +708,7 @@ footer {
   width: 100%;
   overflow: hidden;
   border-radius: 22px;
+  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.14);
 }
 
 .apple-gallery-track {
@@ -718,10 +721,9 @@ footer {
 .apple-gallery-slide {
   flex: 0 0 100%;
   min-width: 100%;
-  padding: 0 4px;
   box-sizing: border-box;
-  opacity: 0.42;
-  transform: scale(0.96);
+  opacity: 0.45;
+  transform: scale(0.985);
   transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
 }
 
@@ -734,37 +736,53 @@ footer {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
-  max-height: 540px;
-  border-radius: 20px;
+  border-radius: 22px;
   overflow: hidden;
   background-color: #0D1B2A;
-  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.14);
+}
+
+.apple-slide-frame--light {
+  background-color: #F7F4EE;
 }
 
 .apple-slide-img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center;
   display: block;
-  transition: transform 4.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
 
-.apple-gallery-slide.is-active .apple-slide-img--zoom {
-  transform: scale(1.035);
-}
-
-.apple-slide-img--faces {
-  object-position: center 22%;
-}
-
-/* Editorial split card for vertical/portrait photography (Slide 5) */
+/* Editorial split card for candid photography (keeps photos crisp at native resolution) */
 .apple-slide-split {
   display: grid;
-  grid-template-columns: 1.05fr 0.95fr;
+  grid-template-columns: 1fr 1fr;
   width: 100%;
   height: 100%;
   background: linear-gradient(135deg, #0D1B2A 0%, #163A63 100%);
+  color: #FFFFFF;
+}
+
+.apple-slide-split--light {
+  background: #F7F4EE;
+  color: #0D1B2A;
+}
+
+.apple-slide-split--light .apple-slide-eyebrow {
+  color: #163A63;
+}
+
+.apple-slide-split--light .apple-slide-split-title {
+  color: #0D1B2A;
+}
+
+.apple-slide-split--light .apple-slide-split-desc {
+  color: #475569;
+}
+
+.apple-slide-split--light .apple-slide-brand-pill {
+  background: #163A63;
+  border-color: #163A63;
   color: #FFFFFF;
 }
 
@@ -772,33 +790,33 @@ footer {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 2.5rem 3rem;
+  padding: 2.25rem 2.75rem;
 }
 
 .apple-slide-eyebrow {
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #F5B841;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.7rem;
 }
 
 .apple-slide-split-title {
-  font-size: clamp(1.45rem, 2.8vw, 2.35rem);
+  font-size: clamp(1.35rem, 2.5vw, 2.15rem);
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.02em;
-  margin-bottom: 0.9rem;
+  margin-bottom: 0.85rem;
   color: #FFFFFF;
 }
 
 .apple-slide-split-desc {
-  font-size: clamp(0.88rem, 1.2vw, 1rem);
-  color: rgba(255, 255, 255, 0.78);
+  font-size: clamp(0.86rem, 1.15vw, 0.98rem);
+  color: rgba(255, 255, 255, 0.82);
   line-height: 1.55;
-  margin-bottom: 1.4rem;
-  max-width: 40ch;
+  margin-bottom: 1.35rem;
+  max-width: 38ch;
 }
 
 .apple-slide-brand-pill {
@@ -809,7 +827,7 @@ footer {
   padding: 0.38rem 0.85rem;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   font-size: 0.8rem;
   font-weight: 600;
   color: #FFFFFF;
@@ -818,15 +836,24 @@ footer {
 .apple-slide-split-media {
   position: relative;
   height: 100%;
-  overflow: hidden;
+  padding: 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .apple-slide-split-media img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 65%;
+  object-position: center 25%;
+  border-radius: 14px;
   display: block;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.18);
+}
+
+.apple-slide-split-media--lower img {
+  object-position: center 65%;
 }
 
 /* Subtle Apple-style bottom glass caption for pure photography slides */
@@ -933,7 +960,7 @@ footer {
 }
 
 .apple-gallery-dot.is-active .apple-gallery-dot-fill {
-  animation: applePillProgress 4s linear forwards;
+  animation: applePillProgress 15s linear forwards;
 }
 
 .apple-gallery-shell.is-paused .apple-gallery-dot.is-active .apple-gallery-dot-fill {
