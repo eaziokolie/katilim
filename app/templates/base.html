@@ -196,7 +196,9 @@
         <strong>KATILIM</strong> &copy; 2026 &bull; Operated by Israel Okolie
       </div>
       <div class="mt-2 mt-md-0 d-flex gap-3">
-        <a href="{{ url_for('portal.admin_login') }}" class="text-secondary text-decoration-none fw-semibold">Administrator</a>
+        {% if request.endpoint == 'main.index' and not current_user.is_authenticated %}
+          <a href="{{ url_for('portal.admin_login') }}" class="text-secondary text-decoration-none fw-semibold">Administrator</a>
+        {% endif %}
         <a href="{{ url_for('main.privacy_policy') }}" class="text-secondary text-decoration-none">Privacy Policy</a>
         <a href="{{ url_for('main.terms') }}" class="text-secondary text-decoration-none">Terms of Service</a>
       </div>
